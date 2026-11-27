@@ -211,8 +211,10 @@ python3 <author-configuration-package>/scripts/check_xrd_schema.py \
 ```
 
 Exit `0` is clean, `10` is at least one finding, and `2` is an error (nothing extracted, an
-unusable exceptions file, no PyYAML), not a pass. `FAIL` lines are defects, CEL rules the API server refuses among them; `REVIEW` lines (booleans, bare strings, transition rules that freeze `spec` or never run) are calls
-for you to make. The `ACRONYMS` table applies to the **Kind** only; trim it to the acronyms this
+unusable exceptions file, no PyYAML), not a pass. `FAIL` lines are defects: among them CEL rules
+the API server refuses, and a rule that freezes an XRD's whole `spec`, which the API server
+accepts but which rejects Crossplane's own writes there. `REVIEW` lines (booleans, bare strings,
+transition rules that freeze optional fields or never run) are calls for you to make. The `ACRONYMS` table applies to the **Kind** only; trim it to the acronyms this
 API uses.
 
 An enum whose values mirror an upstream API verbatim (`aurora-postgresql`) fails the casing

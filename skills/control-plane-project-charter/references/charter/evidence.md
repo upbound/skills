@@ -161,7 +161,7 @@ instead of `*Path`), `extraResources`, `context`, and `functionCredentialsPath`.
   no error, the function sees no observed resources, and the test fails only on its own
   assertions, as if the function were wrong (observed with up v0.55.0).
 - **Every mock needs a `metadata.name`, and it becomes the composed resource's name.** Without
-  one the mock is silently not observed, like one outside the XR's namespace (up v0.55.1). Any
+  one the mock is silently not observed, like one outside the XR's namespace (observed with up v0.55.0). Any
   valid name is observed, and the render keeps it instead of generating one, in the resource and
   in the composite's `resourceRefs`; an invalid name fails the render. So in a mocked case, assert the
   mock's names. To keep them equal to an unmocked case's generated names, copy those from that

@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import functools
+import html
 import json
 import re
 import subprocess
@@ -65,10 +66,16 @@ FENCE_RE = re.compile(r"^(```+|~~~+).*?^\1", re.MULTILINE | re.DOTALL)
 # that fences exist to exempt.
 FENCED_PATH_RE = re.compile(r"(?<![\w(/.-])((?:\.\./)+[\w.-]+(?:/[\w.-]+)*\.md)\b")
 SEMVER_RE = re.compile(r"^\d+\.\d+\.\d+$")
-# A heading, without the optional closing hashes (`## Done ##`).
-HEADING_RE = re.compile(r"^(#{2,6})\s+(.+?)(?:\s+#+)?\s*$")
-# A contents-list entry: a list item that is nothing but a link to a heading in the file.
-TOC_ITEM_RE = re.compile(r"^\s*(?:[-*+]|\d+\.)\s+\[[^\]]*\]\(#([^)\s]+)\)\s*$")
+# An ATX heading as GitHub reads it: up to three leading spaces, a space or tab after the
+# hashes, without the optional closing hashes (`## Done ##`). H1 included: GitHub numbers a
+# repeated id across every level, so `# Recipes` makes a later `## Recipes` #recipes-1.
+HEADING_RE = re.compile(r"^ {0,3}(#{1,6})[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$")
+# A contents-list entry: a list item that is nothing but a link to a heading in the file. The
+# link text may hold code spans and balanced brackets (`[The `items[]` field](#…)`).
+TOC_ITEM_RE = re.compile(r"^\s*(?:[-*+]|\d+\.)\s+\[(?:`[^`]*`|\[[^\]]*\]|[^\[\]`])*\]"
+                         r"\(#([^)\s]+)\)\s*$")
+# Emphasis around text, outside code spans: `*a*`, `_a_`, `**a**`, `___a___`.
+EMPHASIS_RE = re.compile(r"(?<![\w*])([*_]{1,3})(?=\S)(.+?)(?<=\S)\1(?![\w*])")
 
 BINARY_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".svg", ".ico", ".gz", ".zip"}
 
@@ -495,8 +502,14 @@ def check_shared() -> Iterator[Finding]:
 
 
 def anchor(heading: str) -> str:
-    """The id GitHub gives a heading: link text kept, punctuation dropped, spaces hyphenated."""
-    text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", heading).lower()
+    """The id GitHub gives a heading, from its rendered text: link text kept, emphasis markers
+    and entities resolved, punctuation dropped, spaces hyphenated. Underscores inside words
+    and code spans stay, as on GitHub."""
+    text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", heading)
+    # Code spans keep their content verbatim; emphasis is resolved only outside them.
+    parts = re.split(r"(`[^`]*`)", text)
+    text = "".join(p if p.startswith("`") else EMPHASIS_RE.sub(r"\2", html.unescape(p))
+                   for p in parts).lower()
     return re.sub(r"[^\w\- ]", "", text).replace(" ", "-")
 
 
@@ -520,7 +533,8 @@ def check_contents() -> Iterator[Finding]:
                 seen[a] = n + 1
                 ids.append((level, title, f"{a}-{n}" if n else a))
             sections = [(title, a) for level, title, a in ids if level == "##"]
-            first = next(i for i, line in enumerate(lines) if line.startswith("## "))
+            first = next((i for i, line in enumerate(lines)
+                          if (m := HEADING_RE.match(line)) and m.group(1) == "##"), len(lines))
             listed = [m.group(1) for line in lines[:first] if (m := TOC_ITEM_RE.match(line))]
             if not listed:
                 yield Finding(doc, f"over {REFERENCE_TOC_LINES} lines and no contents list. List "

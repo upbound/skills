@@ -174,7 +174,7 @@ Identity fields, names, classes, types and project or account keys are almost al
 - **A rule states what a valid object satisfies:** `self != oldSelf` rejects every update that keeps the field.
 - **`has()` takes a field**, `has(self.region)`; `has(self)` and `has(oldSelf)` do not compile.
 - **Create needs no guard:** a rule reading `oldSelf` skips it. To judge creates too, set `optionalOldSelf: true` and read `oldSelf.hasValue()` and `oldSelf.value()` (Kubernetes 1.30+).
-- **Never `self == oldSelf` on `spec`.** Crossplane puts an XRD's `spec` rules on the CRD's `spec`, which also holds `spec.crossplane`, so the rule rejects Crossplane's own writes there (the composition it selects, the resources it composes) and the XR never composes; it also freezes every field you wrote.
+- **Never `self == oldSelf` on `spec`.** Crossplane puts an XRD's `spec` rules on the CRD's `spec`, which also holds Crossplane's own fields (`spec.crossplane`; on a v1 or `LegacyCluster` XRD, `compositionRef` and `resourceRefs` directly in `spec`), so the rule rejects Crossplane's own writes there (the composition it selects, the resources it composes) and the XR never composes; it also freezes every field you wrote.
 - **`has()` is true for `""`**, so setting the empty string is an add.
 - **No `oldSelf` in the items of a list** that is not `x-kubernetes-list-type: map`: the CRD is refused.
 
