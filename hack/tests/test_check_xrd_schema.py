@@ -456,14 +456,14 @@ class CheckXrdSchemaTest(unittest.TestCase):
             code, output = self.with_rules(lambda s, bad=bad: self.rule(s, bad))
             assert code == c.EXIT_FINDINGS, output
             assert self.lines(output, "FAIL:   ", f"[v1alpha1].spec: rule {bad!r}",
-                              "spec.crossplane", self.ANCHOR), output
+                              "Crossplane's own fields", self.ANCHOR), output
 
         def all_required(s):  # nothing optional to freeze, and still broken
             s["required"] = sorted(s["properties"])
             self.rule(s, "self == oldSelf")
         code, output = self.with_rules(all_required)
         assert code == c.EXIT_FINDINGS, output
-        assert self.lines(output, "FAIL:   ", "spec.crossplane"), output
+        assert self.lines(output, "FAIL:   ", "Crossplane's own fields"), output
 
     def test_self_equals_old_self_on_a_crd_spec_is_review(self):
         """A plain CRD has no spec.crossplane: it only freezes the optional fields."""
@@ -506,6 +506,22 @@ class CheckXrdSchemaTest(unittest.TestCase):
             code, output = self.with_rules(correct)
             assert code == c.EXIT_CLEAN, output
             assert "REVIEW:" not in output
+
+    def test_the_suggested_rule_escapes_reserved_property_names(self):
+        """CEL writes a property named like a reserved word as __name__."""
+        def optional_namespace(s):
+            s["properties"]["namespace"] = {"type": "string", "description": "Target namespace"}
+            self.rule(s["properties"]["namespace"], "self == oldSelf")
+        _code, output = self.with_rules(optional_namespace)
+        assert self.lines(output, "REVIEW: ", "has(self.__namespace__) == has(oldSelf.__namespace__)"
+                          ), output
+        assert "has(self.namespace)" not in output
+
+    def test_cel_name(self):
+        assert c.cel_name("projectKey") == "projectKey"
+        assert c.cel_name("package") == "__package__"
+        assert c.cel_name("my-field.v1") == "my__dash__field__dot__v1"
+        assert c.cel_name("a__b") == "a__underscores__b"
 
     def test_old_self_in_the_items_of_a_non_map_list_fails(self):
         """Old and new items cannot be paired, so the API server refuses the CRD."""

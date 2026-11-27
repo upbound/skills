@@ -134,7 +134,7 @@ returns with server-side apply (`composition_functions.go`, v2.4.3):
 
 - **A key the pipeline stops writing is removed.** Clear nothing yourself.
 - **Never write `null`:** the API server rejects it for a typed field, and the XR gets no status.
-- **A render keeps the input XR's status keys the function didn't write** (up v0.55.1).
+- **A render keeps the input XR's status keys the function didn't write** (observed with up v0.55.0).
 - **Custom conditions go in the response's conditions** (the language file), not desired
   `status.conditions`, where Crossplane's copy of the current ones freezes them at their first
   value. Returned `Ready`, `Synced`, `Healthy`, `UpToDate` are ignored.

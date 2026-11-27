@@ -17,9 +17,11 @@ because two XRD versions are two views of one stored object.
 It also reads the x-kubernetes-validations rules on spec and status and on
 every property and list item below them: has() on a bare variable and oldSelf
 in the items of a list that is not list-type map FAIL, because the API server
-refuses the whole CRD. So does `self == oldSelf` on an XRD's spec: Crossplane
-puts the rule on the CRD's spec, beside spec.crossplane, and then rejects its
-own writes there (the composition it selects, the resources it composes).
+refuses the whole CRD. So does `self == oldSelf` on an XRD's spec, though the
+API server accepts it: Crossplane puts the rule on the CRD's spec, beside its
+own fields (spec.crossplane on a v2 XRD, directly in spec on a v1 or
+LegacyCluster one), and then rejects its own writes there (the composition it
+selects, the resources it composes).
 
 One trap sits underneath all of it: a check whose corpus is empty reports every
 schema clean. The corpus is asserted before the verdict is trusted, and
@@ -206,7 +208,8 @@ DEFAULT_EXCEPTIONS = "xrd-schema-exceptions.yaml"
 
 # Rule classes a finding can be excepted under, keyed as in the exceptions
 # file. Every FAIL carries one of these or a NEVER_EXCEPTED class: the API
-# server rejects the whole CRD, so no reason makes it work.
+# server rejects the whole CRD, or (specFreeze) every XR stops composing, so no
+# reason makes it work.
 EXCEPTABLE_RULES = (
     "enumCasing",
     "description",
@@ -222,8 +225,8 @@ NEVER_EXCEPTED = {
     "uniqueItems": "the API server rejects the whole CRD; use x-kubernetes-list-type: set",
     "hasMacro": "the API server rejects the whole CRD; has() takes a field, has(self.x)",
     "oldSelfInList": "the API server rejects the whole CRD; read oldSelf on the list itself",
-    "specFreeze": "Crossplane's own writes to spec.crossplane are rejected; put the rule on "
-                  "each field that must not change",
+    "specFreeze": "Crossplane's own writes to its fields in spec are rejected; put the rule "
+                  "on each field that must not change",
 }
 
 # CEL rules are read as strings, not compiled: a CEL parser is a dependency
@@ -487,12 +490,14 @@ def check_rules(node, place, path, optional, list_path, findings, review, xrd=Fa
             ))
             continue
         # crossplane-runtime pkg/xcrd/crd.go appends an XRD's spec rules to the
-        # CRD's spec, which also holds spec.crossplane; Crossplane updates
-        # compositionRef and applies resourceRefs there, and the rule rejects both.
+        # CRD's spec, which also holds Crossplane's own fields (under
+        # spec.crossplane on a v2 XRD, directly in spec on a v1 or LegacyCluster
+        # one); Crossplane updates compositionRef and applies resourceRefs
+        # there, and the rule rejects both.
         if xrd and path == "spec" and WHOLE_EQUAL.match(code):
             findings.append((
                 "specFreeze", place, path,
-                f"{shown} freezes the whole spec, spec.crossplane included -- Crossplane's own "
+                f"{shown} freezes the whole spec, Crossplane's own fields in it included -- its "
                 f"writes there (the composition it selects, the resources it composes) are "
                 f"rejected, so the XR never composes. Put the rule on each field that must "
                 f"not change. See {XRD_DESIGN}",
@@ -509,7 +514,8 @@ def check_rules(node, place, path, optional, list_path, findings, review, xrd=Fa
         # Rules run only on a value that is set, and a transition rule only
         # when there is an old value too (unless optionalOldSelf).
         if optional:
-            parent, _, f = path.rpartition(".")
+            parent, _, name = path.rpartition(".")
+            f = cel_name(name)
             when = "removed" if r.get("optionalOldSelf") is True else "added or removed"
             review.append(
                 f"{shown} is a transition rule on an optional field, so it never runs when "
@@ -518,6 +524,25 @@ def check_rules(node, place, path, optional, list_path, findings, review, xrd=Fa
                 f"set); for immutability: has(self.{f}) == has(oldSelf.{f}) && "
                 f"(!has(self.{f}) || self.{f} == oldSelf.{f}). See {XRD_DESIGN}"
             )
+
+
+# Kubernetes CEL escapes property names that are CEL reserved words or hold
+# characters an identifier can't (k8s.io/apiserver/pkg/cel, escaping.go).
+CEL_RESERVED = {
+    "true", "false", "null", "in", "as", "break", "const", "continue", "else",
+    "for", "function", "if", "import", "let", "loop", "package", "namespace",
+    "return", "var", "void", "while",
+}
+
+
+def cel_name(name):
+    """How a CEL rule must write the property `name`: self.<cel_name(name)>."""
+    if name in CEL_RESERVED:
+        return f"__{name}__"
+    out = name.replace("__", "__underscores__")
+    for ch, word in ((".", "dot"), ("-", "dash"), ("/", "slash")):
+        out = out.replace(ch, f"__{word}__")
+    return out
 
 
 def walk(node, place, path, names, findings, review, in_status,

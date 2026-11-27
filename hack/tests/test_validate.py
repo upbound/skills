@@ -318,7 +318,8 @@ class TestSharedCheck(CheckCase):
         self.addCleanup(patcher.stop)
 
     def test_the_three_named_skills_carry_the_rules(self):
-        self.assertEqual(tuple(validate.SHARED_SECTIONS["## Binding rules"]), self.OWNERS)
+        # The unpatched table: setUp replaces validate.SHARED_SECTIONS with OWNERS.
+        self.assertEqual(tuple(SHARED_SECTIONS["## Binding rules"]), self.OWNERS)
 
     def test_the_charter_load_step_is_shared_by_the_same_three(self):
         self.assertEqual(tuple(SHARED_SECTIONS["## First: load the charter"]), self.OWNERS)
@@ -414,6 +415,30 @@ class TestContentsCheck(CheckCase):
 
     def test_closing_hashes_are_not_part_of_the_id(self):
         self.reference(body=self.BODY.replace("## Cleanup\n", "## Cleanup ##\n"))
+        self.assertClean(validate.check_contents())
+
+    def test_a_tab_after_the_hashes_is_a_heading_not_a_crash(self):
+        self.reference(body=self.BODY.replace("## ", "##\t"))
+        self.assertClean(validate.check_contents())
+
+    def test_an_indented_heading_counts(self):
+        self.reference(body=self.BODY + "\n   ## Leaks\n\nText.\n")
+        self.assertFinding(validate.check_contents(), "lacks ## Leaks")
+
+    def test_an_h1_numbers_a_repeated_id(self):
+        # GitHub numbers ids across every level: the title `# Long` makes `## Long` #long-1.
+        self.reference(toc=self.TOC + "- [Long](#long-1)\n", body=self.BODY + "\n## Long\n\nX.\n")
+        self.assertClean(validate.check_contents())
+
+    def test_emphasis_and_entities_are_resolved_as_github_renders_them(self):
+        toc = self.TOC + "- [Keys & values](#keys--values)\n- [snake_case](#snake_case)\n"
+        body = self.BODY + "\n## _Keys_ &amp; **values**\n\nX.\n\n## snake_case\n\nX.\n"
+        self.reference(toc=toc, body=body)
+        self.assertClean(validate.check_contents())
+
+    def test_brackets_in_a_code_span_keep_the_entry(self):
+        toc = self.TOC + "- [The `items[]` field](#the-items-field)\n"
+        self.reference(toc=toc, body=self.BODY + "\n## The `items[]` field\n\nX.\n")
         self.assertClean(validate.check_contents())
 
 
