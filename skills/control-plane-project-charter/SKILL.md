@@ -247,11 +247,12 @@ provider has written that Secret, and always empty without the reference above, 
 (`""`, `None`) publishes a Secret with an empty password that looks like success. Compose the
 Secret only once every value it needs is present.
 
-**An object in the control plane's own cluster needs no provider-kubernetes `Object`.**
-Crossplane v2 composes any Kubernetes kind, so the function returns it like any composed
-resource, and the table above applies to it. An `Object` is for another cluster, or for what
-only an `Object` does (author-composition's `patterns.md`, "compose local objects, wrap only
-remote ones").
+**An object in the XR's own namespace needs no provider-kubernetes `Object`.** Crossplane v2
+composes any Kubernetes kind, so the function returns it like any composed resource, and the
+table's metadata rows apply to it (the others are managed-resource fields). Keep an `Object`
+for another cluster, for an object that must outlive the XR, and, from a namespaced XR, for
+another namespace or a cluster-scoped kind (author-composition's `patterns.md`, "compose local
+objects, wrap only remote ones").
 
 **The table is about the composed resource's own metadata, not about objects inside
 `forProvider`.** A Kubernetes object embedded in a managed resource — the `manifest` of a

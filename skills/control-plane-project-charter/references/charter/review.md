@@ -77,9 +77,11 @@ no test names is untested, though the suite is green; only an exact
 - A composed ProviderConfig, or anything else auto-ready cannot judge, is marked ready
   explicitly.
 - A provider-kubernetes `Object` whose ProviderConfig reaches the control plane itself
-  (`InjectedIdentity`, or a kubeconfig for its own API server) wraps an object the function
-  can compose directly. Flag it unless it uses what only an `Object` has: author-composition's
-  `patterns.md`, "compose local objects, wrap only remote ones".
+  (`credentials.source: InjectedIdentity`, or a kubeconfig for its own API server) and whose
+  manifest is a namespaced object in the XR's own namespace wraps an object the function can
+  compose directly. Flag it unless the object must outlive the XR (`managementPolicies`
+  without `Delete`): author-composition's `patterns.md`, "compose local objects, wrap only
+  remote ones".
 
 ## The v2 fields
 
