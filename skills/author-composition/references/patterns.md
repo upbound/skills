@@ -161,43 +161,55 @@ user-supplied tags before using them as labels.
 ## Pattern: compose local objects, wrap only remote ones
 
 Crossplane v2 composes any Kubernetes kind, and its docs name provider-kubernetes `Object`s
-among the abstractions that removes ("What's new in v2"). An object that belongs in the control
-plane's own cluster, such as a Secret, ConfigMap or Deployment in the XR's namespace, is a
-composed resource like any other: return it from the function. Wrapped in an `Object`, each
+among the abstractions that it removes ("What's new in v2"). An object that belongs in the
+control plane's own cluster, such as a Secret, ConfigMap or Deployment in the XR's namespace, is
+a composed resource like any other: return it from the function. Wrapped in an `Object`, each
 write leaves Crossplane, goes through provider-kubernetes, a ProviderConfig and its
 credentials, and comes back into the same cluster.
 
-**The tell is a ProviderConfig that reaches the control plane itself:** `InjectedIdentity`,
-which is the provider pod's in-cluster config (`rest.InClusterConfig()`), or a kubeconfig for
-the control plane's own API server.
+**The tell is a ProviderConfig that reaches the control plane itself:**
+`credentials.source: InjectedIdentity`, which is the provider pod's in-cluster config
+(`rest.InClusterConfig()`), or a kubeconfig for the control plane's own API server.
+`identity.source: InjectedIdentity` is not the tell: it is workload identity (GKE, AWS, Azure)
+for a remote cluster.
+
+**A namespaced XR composes only namespaced kinds, in its own namespace.** Crossplane refuses a
+cluster-scoped resource from a namespaced XR and overwrites every other resource's namespace
+with the XR's. An `Object` that writes into another namespace, such as `crossplane-system`, or
+writes a cluster-scoped kind, such as a ClusterRole, stays an `Object` there. A cluster-scoped
+XR can compose either directly.
 
 **Keep the `Object` when the target is another cluster** (a Space, another control plane, a
-workload cluster), or for what only an `Object` has:
+workload cluster), **or when the object must outlive the XR.** A composed object has the XR as
+its controller owner, so it goes with the XR, and Crossplane deletes it when the function stops
+returning it (Crossplane's `composition_render.go` and `composition_functions.go`). Only an
+`Object` whose `managementPolicies` leave out `Delete` keeps it.
 
-| You need | `Object` field |
+In the same cluster, the function does the rest of what an `Object` offers itself:
+
+| `Object` field | In the function |
 |---|---|
-| to observe an object without creating or deleting it, or to keep it when the XR goes | `managementPolicies` (`Observe`, or without `Delete`) |
-| a field of another object copied into the manifest | `references[].patchesFrom` |
-| readiness from the object's conditions or a CEL query | `readiness.policy` |
-| fields of the object as connection details | `connectionDetails` |
-
-A composed object has none of these. The XR is its controller owner, so it goes with the XR,
-and Crossplane deletes it when the function stops returning it (Crossplane's
-`composition_render.go` and `composition_functions.go`).
+| `managementPolicies: [Observe]`, to read an object it does not manage | request the object as a required resource |
+| `references[].patchesFrom`, to copy a field of another object | read that object as a required resource |
+| `readiness.policy` | judge the resource's conditions in `observed.resources` and set its readiness |
+| `connectionDetails` | read the fields from `observed.resources` |
 
 **What composing it directly changes:**
 
-- **RBAC:** Crossplane's service account must be allowed to write the kind. The upstream chart
-  grants Secrets, ConfigMaps, Services, ServiceAccounts and Deployments (its
-  `clusterrole.yaml`); any other kind needs a ClusterRole labelled
-  `rbac.crossplane.io/aggregate-to-crossplane: "true"` (Crossplane docs, "Compositions").
-  Upbound Spaces control planes were not checked.
-- **Readiness:** `function-auto-ready` marks a Secret, ConfigMap, ServiceAccount or Namespace
-  ready once it exists, and judges Deployments, Jobs, Services and other core kinds by their
-  status (its `healthchecks/` package). Marking them ready yourself is redundant; a composed
-  ProviderConfig still needs it (below).
-- **Namespace:** omit it, as on any composed resource (below). Inside an `Object`'s manifest
-  it was required (charter §5).
+- **RBAC:** Crossplane's service account needs get, list, watch, create, update, patch and
+  delete on the kind. The upstream chart grants them for Secrets, ConfigMaps, Services,
+  ServiceAccounts and Deployments (its `clusterrole.yaml`); any other kind needs a ClusterRole
+  labelled `rbac.crossplane.io/aggregate-to-crossplane: "true"` (Crossplane docs,
+  "Compositions", whose example grants `*`). On an Upbound Spaces control plane, confirm
+  Crossplane has these verbs on the kind before composing anything beyond those five.
+- **Readiness:** `function-auto-ready` v0.6.0 or later marks a Secret, ConfigMap,
+  ServiceAccount or Namespace ready once it exists, and judges Deployments, Jobs, Services and
+  other core kinds by their status (its `healthchecks/` package). Older versions read only the
+  `Ready` condition, which these kinds do not have, so the XR never becomes ready. Marking them
+  ready yourself is redundant; a composed ProviderConfig still needs it (above).
+- **Namespace:** a namespaced XR omits it, as on everything it composes (above); a
+  cluster-scoped XR sets it on a namespaced kind. Inside an `Object`'s manifest it was
+  required (charter §5).
 
 **Replacing an existing `Object` is a migration** (composition keys, top of this file). Give the
 composed object a new key. Under the `Object`'s key, Crossplane gives the new object the
@@ -206,7 +218,8 @@ because its key is still desired: it stays until the XR is deleted. Under a new 
 `Object` is garbage-collected, and with `Delete` in its `managementPolicies`, the default,
 provider-kubernetes then deletes the object it wrote, which is the one the new key composes if
 the name is the same (`composition_functions.go`). Ship a version whose `Object` drops `Delete`
-first and let every XR run it, or recreate the XRs.
+first and let every XR run it. Recreating the XRs also works, but deletes everything they
+compose.
 
 ---
 
