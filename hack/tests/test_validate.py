@@ -421,6 +421,12 @@ class TestContentsCheck(CheckCase):
         self.reference(body=self.BODY.replace("## ", "##\t"))
         self.assertClean(validate.check_contents())
 
+    def test_a_comment_in_a_fence_under_a_list_item_is_not_a_heading(self):
+        # `   # cleanup` would be an H1 taking #cleanup, making ## Cleanup #cleanup-1.
+        step = "1. Tidy up:\n\n   ```bash\n   # cleanup\n   rm -rf x\n   ```\n\n"
+        self.reference(body=step + self.BODY)
+        self.assertClean(validate.check_contents())
+
     def test_an_indented_heading_counts(self):
         self.reference(body=self.BODY + "\n   ## Leaks\n\nText.\n")
         self.assertFinding(validate.check_contents(), "lacks ## Leaks")
