@@ -60,7 +60,9 @@ LINK_RE = re.compile(
     r"""\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*"|\s+'[^']*'|\s+\([^)]*\))?\s*\)"""
 )
 BACKTICK_PATH_RE = re.compile(r"`((?:references|scripts)/[^`\s]+)`")
-FENCE_RE = re.compile(r"^(```+|~~~+).*?^\1", re.MULTILINE | re.DOTALL)
+# A fenced block, also one indented up to three spaces under a list item (both fence
+# lines), as HEADING_RE allows for headings: its `# comment` lines are not H1s.
+FENCE_RE = re.compile(r"^ {0,3}(```+|~~~+).*?^ {0,3}\1", re.MULTILINE | re.DOTALL)
 # A bare ../-relative .md path, such as a detection table's `-> ../../languages/kcl.md`.
 # Not one inside a markdown link's parentheses: those are the documentation examples
 # that fences exist to exempt.
