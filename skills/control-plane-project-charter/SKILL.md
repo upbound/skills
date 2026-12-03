@@ -102,7 +102,7 @@ from a skill's default and why.
 | Example XR shape | the file under `examples/` (what `up example generate` writes: author-configuration-package, Phase 2) |
 | Composition language | `functions/*/` contents — see [`languages/`](references/languages/) |
 | Test language | the `tests/*/` dirs that produce a `CompositionTest` or `E2ETest` — may differ from the composition language; with none yet, §10 picks it |
-| Provider field names, types and constraints | the generated models under `.up/` |
+| Provider field names, types and constraints | the generated models under the schemas directory, `<schemas>` in these skills: `.up/` in an Upbound project, `spec.paths.schemas` in a Crossplane project (below) |
 | Current Space / group / control plane | `up ctx . --short` — how to read it: [`charter/targets.md`](references/charter/targets.md) |
 
 Read the XRD's **defaults** before you design anything against it. `up test run` applies them
@@ -127,7 +127,7 @@ column in a Crossplane project (up v1.0.0-rc.1):
 | `spec.apiDependencies` entry `type: k8s`, `k8s: {version: v1.33.0}` | `spec.dependencies` entry, the same shape; `type: crd` for other CRDs (`up dependency add ./<dir>` writes one) |
 | `spec.apiDependencies` entry `type: crossplane` | none: it panics every command (bug 1 below) |
 | `spec.devControlPlane`, `spec.additionalMetadata` | under `spec.extensions`, a `meta.dev.upbound.io/v1alpha1` `ProjectExtensions` object |
-| models under `.up/<language>` | under `spec.paths.schemas`: `schemas/<language>` in a new project, `.up/` in a migrated one |
+| models under `.up/<language>/models` | `<schemas>/<language>`: Go, KCL and JSON lose the `models/` level, Python keeps it (`<schemas>/python/models`). `spec.paths.schemas` is `schemas/` by default, `.up/` in a migrated project |
 | `metadata.name`; `spec.repository`, `source`, `description`, `license`, `maintainer`, `readme`, `ignore`, `architectures`, `functions` | the same |
 
 **Never migrate a project on your own.** `up project migrate` (up v1) writes
@@ -149,8 +149,8 @@ each with a workaround:
    paths, before the new capitalisation of the generated constants:
    `BucketAPIVersions3AwsMUpboundIoV1Beta1` is now `BucketAPIVersionS3AwsMUpboundIoV1Beta1`, and
    `…APIVersionmetaDevUpboundIo…` is now `…APIVersionMetaDevUpboundIo…`. Fix it with
-   `perl -pi -e 's/APIVersion([a-z])/APIVersion\u$1/g'` over the Go files in `functions/` and
-   `tests/`, then `go mod tidy`.
+   `perl -pi -e 's/(A[Pp][Ii]Version)([a-z])/$1\u$2/g'` (it covers `VPCApiVersionec2…` too) over
+   the Go files in `functions/` and `tests/`, then `go mod tidy`.
 
 ## 3. Develop test-first (RED → GREEN → REFACTOR)
 

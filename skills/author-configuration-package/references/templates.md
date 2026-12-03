@@ -78,8 +78,9 @@ an entry of `spec.dependencies` with `type: xpkg`, as above:
 _output/
 *.uppkg
 
-# Generated models
+# Generated models: spec.paths.schemas in a Crossplane project (schemas/, or .up/ after a migrate)
 .up/
+schemas/
 
 # Go: `go build ./...` writes a binary named after its directory. One line per
 # function; the test patterns cover every scaffolded test directory.

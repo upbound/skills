@@ -325,9 +325,9 @@ scaffold emits `Pipeline`; don't hand-edit it.
 
 `up project build` fetches any dependency missing from the cache and generates the models from
 the XRD and the dependencies; check the model tree under `.up/<language>/` (go-templating:
-`.up/json/`) exists and holds the Kinds and API versions you will compose. **Re-run it after
-every XRD change**: an edit leaves the models stale (a `status` field added by hand is absent
-from the model until a rebuild).
+`.up/json/`; in a Crossplane project `<schemas>/<language>/`, charter §2) exists and holds the
+Kinds and API versions you will compose. **Re-run it after every XRD change**: an edit leaves
+the models stale (a `status` field added by hand is absent from the model until a rebuild).
 No `.m.` models: the provider is v1.x. Any build that fails, or an XR that never gets Ready:
 [templates.md](references/templates.md#when-a-build-fails-or-the-xr-never-gets-ready).
 

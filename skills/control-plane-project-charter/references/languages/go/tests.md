@@ -56,6 +56,11 @@ branch stops composing anything. The shipped-example test (charter `evidence.md`
 `spec.XrPath = ptr.To("examples/<…>.yaml")` and leaves `Xr` nil: with both set, `up test run` fails
 validation. The path resolves from the project root, like `compositionPath`.
 
+**On up v1.0.0-rc.1, make two changes** ([`../go.md`](../go.md#imports-and-models)): import
+`dev.crossplane.io/models/…`, and capitalise the group after `APIVersion`
+(`BucketAPIVersionS3AwsMUpboundIoV1Beta1`, `CompositionTestAPIVersionMetaDevUpboundIoV1Alpha1`). The
+template then passes `go vet` against rc.1's models; unchanged, it fails with `undefined`.
+
 ```go
 // Package main generates the composition tests for Bucket.
 package main

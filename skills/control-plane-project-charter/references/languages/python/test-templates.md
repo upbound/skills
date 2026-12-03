@@ -26,7 +26,7 @@ expected_rg = rgv1beta1.ResourceGroup(
 )
 
 expected_vnet = vnetv1beta1.VirtualNetwork(
-    apiVersion="network.azure.m.upbound.io/v1beta1",  # check the version in .up/python/models
+    apiVersion="network.azure.m.upbound.io/v1beta1",  # check the version in <schemas>/python/models
     kind="VirtualNetwork",
     metadata=k8s.ObjectMeta(name="vnet-example-network"),
     spec=vnetv1beta1.Spec(

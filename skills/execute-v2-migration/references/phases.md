@@ -55,7 +55,8 @@ up dep update-cache
 up project build
 ```
 
-Then confirm the models carry the `.m.` groups the functions will import:
+Then confirm the models carry the `.m.` groups the functions will import (in a Crossplane project,
+`<schemas>/kcl/`, `<schemas>/python/models/` and `<schemas>/go/` hold the same trees: charter §2):
 
 | Language | Look for |
 |---|---|
@@ -208,7 +209,7 @@ Add `with --public` only when the user chose it; without a target the E2E skill 
 
 | What | Do |
 |---|---|
-| `up project build` fails in stage 1 | Check the models for the `.m.` groups (stage 1 table), run `up dep update-cache` again and rebuild. Still no `.m.` models: remove the generated `.up/` (gitignored, the build regenerates it) and rebuild. Still failing: stop and report the dependency versions. |
+| `up project build` fails in stage 1 | Check the models for the `.m.` groups (stage 1 table), run `up dep update-cache` again and rebuild. Still no `.m.` models: remove the generated models directory (`.up/`, or `<schemas>/`: gitignored, the build regenerates it) and rebuild. Still failing: stop and report the dependency versions. |
 | `unknown function` in stage 6 | A rename missed a reference: check every composition's `functionRef.name` against the new directory (`control-plane-project-charter/references/charter/generators.md`). Still failing: stop and report. |
 | An edit's target is not where the plan says | Re-read the file. Already v2: tick it. Otherwise stop and report the file and item. |
 | A test sub-agent cannot get RED for the right reason | The test or the plan item is wrong: report it; do not migrate the function against it. |

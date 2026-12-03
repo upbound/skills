@@ -16,7 +16,7 @@ function sets — so do not carry idioms from one to the other unexamined.
 | Scaffold a function | `up function generate <n> --language go-templating` → `functions/<n>/00-prelude.yaml.gotmpl`, `01-compose.yaml.gotmpl` |
 | Scaffold a test | `up test generate <n> --language go-templating` → `tests/test-<n>/test.yaml.gotmpl` (with `--e2e`: `tests/e2etest-<n>/`) |
 | Run tests | `up test run tests/test-<n>` |
-| Provider fields | `.up/json/models/<reversed-group>-<version>-<Kind>.schema.json`, e.g. `io-upbound-m-aws-ec2-v1beta1-VPC.schema.json` (also `.up/go/models/io/upbound/m/aws/ec2/v1beta1/vpc.go`). Each Kind's cluster-scoped twin `io-upbound-aws-…` sits beside it: read the `-m-` file. Each file is a JSON Schema of the object, not a CRD: fields under `properties.spec.properties.forProvider.properties`. CRD rules: [`../charter/provider-schema.md`](../charter/provider-schema.md) |
+| Provider fields | `.up/json/models/<reversed-group>-<version>-<Kind>.schema.json`, e.g. `io-upbound-m-aws-ec2-v1beta1-VPC.schema.json` (also `.up/go/models/io/upbound/m/aws/ec2/v1beta1/vpc.go`); in a Crossplane project `<schemas>/json/` and `<schemas>/go/` hold the same files (up v1.0.0-rc.1, charter §2). Each Kind's cluster-scoped twin `io-upbound-aws-…` sits beside it: read the `-m-` file. Each file is a JSON Schema of the object, not a CRD: fields under `properties.spec.properties.forProvider.properties`. CRD rules: [`../charter/provider-schema.md`](../charter/provider-schema.md) |
 
 ## Functions
 
@@ -88,7 +88,9 @@ Verified against `up` v0.55.0:
 ### Composition test template (`tests/test-<n>/test.yaml.gotmpl`)
 
 Two cases, two input shapes (versioning adds a resource), so each carries its shape's one `resourceRefs`
-guard; plus a guard that turns a misspelt case key into a generation error:
+guard; plus a guard that turns a misspelt case key into a generation error. On up v1.0.0-rc.1 the scaffold's
+header names `../../schemas/json/index.schema.json` and there is no `test.schema.json`; `up project
+migrate` leaves the header as it was. Only an editor reads it.
 
 ```yaml
 # code: language=yaml

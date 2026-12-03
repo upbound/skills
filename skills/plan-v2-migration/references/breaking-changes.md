@@ -143,7 +143,7 @@ Managed resources move to the `.m.` groups (`.m.` = modern; `control-plane-proje
 |---|---|
 | KCL | `models.io.upbound.aws.ec2.v1beta1` → `models.io.upbound.awsm.ec2.v1beta1` — KCL only: the `m` joins the cloud segment (`azurem`, `gcpm` likewise) |
 | Python | `models.io.upbound.aws.ec2.vpc` → `models.io.upbound.m.aws.ec2.vpc` |
-| Go | `dev.upbound.io/models/io/upbound/aws/ec2/v1beta1` → `dev.upbound.io/models/io/upbound/m/aws/ec2/v1beta1` |
+| Go | `dev.upbound.io/models/io/upbound/aws/ec2/v1beta1` → `dev.upbound.io/models/io/upbound/m/aws/ec2/v1beta1` (`dev.crossplane.io/models` on up v1) |
 | go-templating, YAML | the `apiVersion` string itself |
 
 ## deletionPolicy

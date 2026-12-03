@@ -47,7 +47,7 @@ import v1alpha1`. A sibling Kind in that group is not
 ModuleNotFoundError: No module named 'models'
 ```
 
-`crossplane-models` is not installed: `.up/python` must exist (`up project build` or
+`crossplane-models` is not installed: `<schemas>/python` must exist (`up project build` or
 `up dependency add`) and the `pyproject.toml` must list `crossplane-models @ file:...`. In the
 embedded layout the models come from the `model` symlink, as `from .model.io...`.
 

@@ -146,7 +146,9 @@ With `resourcesToItems`, the helper from the composition-test template in
 `control-plane-project-charter/references/languages/go/tests.md`, it compiles and parses
 (`✓ Parsing tests`); its spec mirrors a Go E2ETest that passed on a local control plane
 with up v0.55.0, and its `ClusterProviderConfig` entry is checked by compiling and running the program only.
-Rename the placeholders; keep the shape.
+Rename the placeholders; keep the shape. On up v1.0.0-rc.1 import `dev.crossplane.io/models/…` and write
+`E2ETestAPIVersionMetaDevUpboundIoV1Alpha1` (control-plane-project-charter's `go.md`); so changed, it
+passes `go vet` against rc.1's models.
 
 ```go
 // Package main generates the E2ETest for <Kind>: apply the example XR, wait for Ready, delete everything.

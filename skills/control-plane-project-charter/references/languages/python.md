@@ -67,6 +67,9 @@ PYBIN=$(for v in 3.13 3.12 3.11; do command -v python$v && break; done)
 .venv/bin/pip install -e .up/python                      # the models: last, editable
 ```
 
+In a new Crossplane project the models package is `schemas/python`, not `.up/python` (up
+v1.0.0-rc.1, charter §2): the directory every pyproject's `crossplane-models @ file:` line names.
+
 - **The `cd` is load-bearing.** pip resolves `crossplane-models @ file:./../../.up/python`
   against the current directory, not the pyproject's. From the project root it fails with a
   "No such file or directory" naming a path two levels above the project.
@@ -82,8 +85,8 @@ PYBIN=$(for v in 3.13 3.12 3.11; do command -v python$v && break; done)
 - **Models last, editable.** Each function and test pyproject depends on `crossplane-models`,
   so installing one copies the models into `site-packages` over an editable install; `pip list`
   still shows the package, but a regenerated model is invisible. Installed last and editable,
-  pip writes a `.pth` pointing at `.up/python`, so after `up dep add` and `up project build` a
-  new module (`models.io.upbound.m.aws.kms.key.v1beta1`) resolves with no pip step.
+  pip writes a `.pth` pointing at the models package, so after `up dep add` and `up project
+  build` a new module (`models.io.upbound.m.aws.kms.key.v1beta1`) resolves with no pip step.
 
 **In the editor**, the interpreter is all it needs; `setup_venv.py` writes the settings and
 silences the one noisy scaffold diagnostic (`RunFunction` overrides `FunctionRunnerService`).
@@ -123,9 +126,10 @@ Then edit only the logic files. Two limits:
 - **The CLI has no embedded templates.** `up test generate --language python` in an embedded
   project writes an SDK test, so the tree ends up with both layouts. In an embedded project,
   copy an existing test directory instead.
-- **`.up/python` must exist before `up function generate`.** The
-  `crossplane-models` dependency is written into the new `pyproject.toml` only when the schemas
-  already exist; `up project build`, `up dependency add` and `up xrd generate` create them.
-  Otherwise add `"crossplane-models @ file:./../../.up/python"` to `dependencies` yourself (the
-  one edit to a generated pyproject you may need), run `up project build`, and re-run
-  `setup_venv.py`. A missing line breaks imports; it does not change which builder `up` picks.
+- **The models package must exist before `up function generate`.** The `crossplane-models`
+  dependency is written into the new `pyproject.toml` only when the schemas already exist (on
+  up v1.0.0-rc.1 too); `up project build`, `up dependency add` and `up xrd generate` create them.
+  Otherwise add `"crossplane-models @ file:./../../.up/python"` (`schemas/python`) to
+  `dependencies` yourself (the one edit to a generated pyproject you may need), run `up project
+  build`, and re-run `setup_venv.py`. A missing line breaks imports; it does not change which
+  builder `up` picks.

@@ -13,7 +13,7 @@ language new tests use: [charter §10](../../SKILL.md#10-language-dispatch). go-
 |---|---|
 | Scaffold a function | `up function generate <n> <composition-path> --language go` — then read [`go/functions.md`](go/functions.md): the generated `fn_test.go` tests nothing, and the generated condition targets a claim |
 | Scaffold a test | `up test generate <n> --language go` (add `--e2e`) — then read [`go/tests.md`](go/tests.md) |
-| Models | `.up/go/models`, written by `up project build`. `.up/` is gitignored, so on a fresh clone run `up project build` |
+| Models | written by `up project build`: `.up/go/models`, or `<schemas>/go` in a Crossplane project (up v1.0.0-rc.1; charter §2). `<models>` below is that directory, the one the `replace` in your `go.mod` names. They are gitignored, so on a fresh clone run `up project build` |
 | Fast tier | `go test ./...` in `functions/<n>/` — calls `RunFunction` directly, about a second, no project build |
 | Run a test | `up test run tests/test-<n>` runs `go run .` with the test dir as CWD; the program must print `items: [<CompositionTest>…]` |
 | Compile | `go vet ./...` or `go build -o /dev/null ./...` — plain `go build ./...` in a single-package module (every generated function and test) writes the executable into that directory (`tests/<t>/<t>` too), and it ends up committed |
@@ -37,7 +37,9 @@ Every function and every test directory is a separate Go module, so run `go` com
 
 ## Imports and models
 
-**The import path is the API group reversed, then the version**, under `dev.upbound.io/models`:
+**The import path is the API group reversed, then the version**, under the models module:
+`dev.upbound.io/models`, or `dev.crossplane.io/models` in a Crossplane project (up v1.0.0-rc.1).
+The `require` and `replace` in your `go.mod` name it; the examples here use the first:
 
 | What | API group → import |
 |---|---|
@@ -48,7 +50,7 @@ Every function and every test directory is a separate Go module, so run `go` com
 | `ObjectMeta` | `…/io/k8s/meta/v1` |
 
 **The non-`.m.` tree sits right beside the `.m.` one**, with the same file names:
-`.up/go/models/io/upbound/aws/ec2/v1beta1/vpc.go` next to `.up/go/models/io/upbound/m/aws/ec2/v1beta1/vpc.go`.
+`<models>/io/upbound/aws/ec2/v1beta1/vpc.go` next to `<models>/io/upbound/m/aws/ec2/v1beta1/vpc.go`.
 A search for a Kind returns both. In a v2 project import the `m/` path; importing the other breaks charter §5
 (`.m.` groups only), as in any language.
 
@@ -56,7 +58,7 @@ A search for a Kind returns both. In a v2 project import the `m/` path; importin
 field is a pointer with `omitempty`. Read field names from the file; don't guess them:
 
 ```bash
-grep -n 'type BucketSpecForProvider struct' -A 60 .up/go/models/io/upbound/m/aws/s3/v1beta1/bucket.go
+grep -n 'type BucketSpecForProvider struct' -A 60 <models>/io/upbound/m/aws/s3/v1beta1/bucket.go
 ```
 
 A multi-word Kind's file is its lower-cased name (`routetableassociation.go`). Go field names upper-case
@@ -65,6 +67,10 @@ tag, not a guessed field name: `grep -n 'json:"mapPublicIpOnLaunch' <file>`.
 
 The `apiVersion` and `kind` constants are generated, and their spelling varies **per kind within one tree**:
 v0.55.0 writes `VPCApiVersionec2AwsMUpboundIoV1Beta1` next to `InternetGatewayAPIVersionec2AwsMUpboundIoV1Beta1`.
+up v1.0.0-rc.1 capitalises the group after `APIVersion` and keeps the variation:
+`VPCApiVersionEc2AwsMUpboundIoV1Beta1`, `InternetGatewayAPIVersionEc2AwsMUpboundIoV1Beta1`,
+`BucketAPIVersionS3AwsMUpboundIoV1Beta1`, `CompositionTestAPIVersionMetaDevUpboundIoV1Alpha1`. The `Kind`
+constants (`BucketKindBucket`) are the same on both.
 Copy each from the `const (` block at the top of its own file; a grep for one spelling misses the other. They
 are **typed** (`VPCApiVersion`, not `string`), so pass `string(c)` where a `string` is expected.
 
@@ -81,6 +87,13 @@ require (
 
 replace dev.upbound.io/models => ../../.up/go/models
 ```
+
+In a Crossplane project (up v1.0.0-rc.1) it is `dev.crossplane.io/models => ../../schemas/go`, or
+`../../.up/go` in a migrated project. There `up function generate` writes the two lines only when the
+models already exist, as Python's scaffold does ([`python.md`](python.md#layout-sdk-or-embedded)): run
+`up dependency add` or `up project build` first, or add both yourself; `up test generate` writes them either
+way. `up project migrate` rewrites them, and the imports and constants in your code (unless it panics: charter
+§2, bug 2); then run `up dependency update-cache` and `go mod tidy` in every function and test module.
 
 - **`go mod tidy` drops the `require` while nothing imports a model**, and keeps the `replace`. That is
   expected: `go mod tidy` after the first model import adds the `require` back (as
