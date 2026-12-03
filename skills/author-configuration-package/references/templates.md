@@ -77,6 +77,7 @@ an entry of `spec.dependencies` with `type: xpkg`, as above:
 # Build artifacts
 _output/
 *.uppkg
+*.xpkg
 
 # Generated models: spec.paths.schemas in a Crossplane project (schemas/, or .up/ after a migrate)
 .up/

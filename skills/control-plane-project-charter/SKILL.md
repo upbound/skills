@@ -257,9 +257,9 @@ reference names (author-tests' `e2e.md`), and say so in your report. How a revie
 fields: [`charter/review.md`](references/charter/review.md).
 
 **These rules are for a v2 project.** The XRDs' `apiVersion` says which one you have, not the
-template a project came from: `up project init`'s cloud templates are v1 and its k8s-webapp
-template is v2 (§10). A v1 project keeps its v1 APIs and its Kinds; migrating it is separate
-work (`plan-v2-migration`).
+template a project came from: `up project init`'s cloud templates (up v0.x) are v1 and its
+k8s-webapp template is v2 (§10). A v1 project keeps its v1 APIs and its Kinds; migrating it is
+separate work (`plan-v2-migration`).
 
 ### API groups and versions
 

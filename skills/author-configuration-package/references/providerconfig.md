@@ -4,8 +4,9 @@ The skill's Phase 8 states the rule.
 
 ---
 
-A `--scratch` project has no `examples/providerconfig.yaml`; only the *language templates* ship
-one. So a scratch project builds, its tests pass, it installs on a control plane — and every
+A `--scratch` project has no `examples/providerconfig.yaml`, nor does one from up v1's
+`up project init`; only the *language templates* ship one. So a scratch project builds, its
+tests pass, it installs on a control plane — and every
 managed resource it composes sits unauthenticated, because Crossplane v2 defaults an omitted
 `providerConfigRef` to `{kind: ClusterProviderConfig, name: default}` and nothing in the project
 creates that object. Nothing in the workflow prompts for it, and no check verifies that the

@@ -88,17 +88,26 @@ wire; the XRD is the one file you write (Phase 3).
 
 | Command | Input → Output |
 |---|---|
-| `up project init <name>` | interactive wizard → a whole working project (below) |
+| `up project init <name>` | interactive wizard → a whole working project (below); up v1: an empty skeleton |
 | `up example generate [<xrd>]` | wizard or flags → `examples/<kind-lowercase>/<name>.yaml`. Given an XRD: always `<kind-lowercase>.yaml`, named `<kind-lowercase>` (in `default` for a Namespaced XRD) with placeholder values, whatever `--name`/`--namespace` say. `--path` is relative to `examples/` (up v0.55.0). Find the file; don't assume `example.yaml` |
 | `up xrd generate <example.yaml>` | an example XR → an inferred `apis/<plural>/definition.yaml` + language models. Not for the XRD you ship (Phase 3) |
 | `up composition generate <xrd\|xr>` | XRD or XR → `apis/<plural>/composition.yaml`, and adds the required function packages as dependencies |
-| `up function generate <name> [<pipeline-path>] --language <lang>` | → `functions/<name>/…`, and wires it into that composition's pipeline. On an existing `functions/<name>` it prompts to overwrite and, without a TTY, cancels: wire the step by hand (`control-plane-project-charter/references/charter/generators.md`) |
+| `up function generate <name> [<pipeline-path>] --language <lang>` | → `functions/<name>/…`, and wires it into that composition's pipeline as its first step. On an existing `functions/<name>` it exits 1 (up v0.x after an overwrite prompt it cancels without a TTY): wire the step by hand (`control-plane-project-charter/references/charter/generators.md`) |
 | `up test generate <name> --language <lang> [--e2e]` | → `tests/test-<name>/…` (or `tests/e2etest-<name>/…`) |
 
 The generators disagree on pluralization — `examples/storagebucket/` vs
 `apis/storagebuckets/` — so read the path each command prints.
 
-**`up project init`.** Non-interactively: `up project init <name> --scratch` (or
+**`up project init` on up v1** has no templates and no language flags: `up project init <name>
+--registry xpkg.upbound.io/<org> [--repository <name>]` writes only `crossplane-project.yaml`
+and empty directories. Pass `--registry`: its default, `example.com/my-org`, would name every
+embedded function. Then add `source`, `maintainer`, `description`, `license` and `readme` to
+`spec` before any generator runs: without `source`, Go modules are `<repository>/<name>` and
+`project.example.com/tests/<dir>`, and the package's `meta.crossplane.io/*` annotations stay
+empty. `--directory .` works in a directory holding only `.git`. No `.gitignore` is written:
+take [templates.md](references/templates.md)'s (up v1.0.0-rc.1). The bullets below are up v0.x.
+
+**`up project init` on up v0.x.** Non-interactively: `up project init <name> --scratch` (or
 `--template <t> --language <lang> [--test-language <lang>]`). A language template gives a
 complete, passing project whose Python functions use the embedded layout (`main.py` +
 `requirements.txt`), not what `up function generate` produces: code you add matches what the
@@ -192,7 +201,10 @@ the required fields only, and a complete one
   `up xrd generate <example.yaml> -o yaml > /tmp/xrd.yaml` prints the XRD instead of writing
   it (`-o` takes a format, not a path); `diff` that against yours. It also accepts
   `--input rgd`, `--input SimpleSchema` and `--plural` (`--plural postgreses`), and its
-  output is a draft you review and then own.
+  output is a draft you review and then own. up v1.0.0-rc.1 has no `-o` or `--input`
+  (`--from simpleschema`; no RGD input), refuses an existing file, and `--replace` overwrites
+  it: write the draft with `--path draft/definition.yaml` (relative to `apis/`, even an absolute
+  path), diff it, and delete `apis/draft/`, since the build packages everything in `apis/`.
 - With no spec to read the fields from (interactive only), collect them with the field wizard
   in [templates.md](references/templates.md#xrd-field-wizard), and keep every constraint you
   add compatible with the user's draft XR.
@@ -280,6 +292,10 @@ package name.
 - **Always pass a constraint that caps the major:** `up dep add '<ref>:>=v2.0.0, <v3.0.0'`
   (accepted by up v0.55.0 and v1.0.0-rc.1). A bare `<ref>` records `version: '>=v0.0.0'`, and
   `'>=v2.0.0'` alone still accepts any later major.
+- **up v1 has no `--api`.** `up dependency add k8s:<version>`, a CRD URL, a git repository
+  (`--git-ref`, `--git-path`) or a `./<path>` in the project takes no flag and only generates
+  models; `--api-only <xpkg ref>` does the same for a package (`apiOnly: true`), which then is
+  no dependency of the built package (up v1.0.0-rc.1).
 - **The CLI rewrites `upbound.yaml`.** When there is at least one dependency, `up dep add`,
   `up project build`, `up test run` and `up test generate` re-serialise it on every run, even
   when nothing changed. Comments are stripped, keys are sorted, sequences are un-indented, and
@@ -316,6 +332,10 @@ with an auto-ready step, and adds `crossplane-contrib/function-auto-ready` at `'
 gets a step too (up v0.55.0); only an existing `xpkg.upbound.io/crossplane-contrib/function-auto-ready`
 entry keeps it from adding one. When the project declares its own function set, delete the
 duplicate step and its dependency, and say so; otherwise give the dependency a constraint.
+up v1.0.0-rc.1 writes the auto-ready step only, with no input stub for any function. Beside a
+declared `upbound/function-auto-ready` it still adds its own, and that one step runs it: point
+the step at the declared function and delete the addition
+(`control-plane-project-charter/references/charter/generators.md`).
 
 `mode: Resources` was removed in Crossplane v2: only `Pipeline` is valid. `up test run`'s
 local render tolerates `Resources`, but the API server rejects it on admission. Every `up`
@@ -334,8 +354,9 @@ No `.m.` models: the provider is v1.x. Any build that fails, or an XR that never
 ## Phase 7: Generate the function
 
 Only after the first build: `up function generate <name> apis/<plural>/composition.yaml
---language <lang>`. It wires the models into the function only once they exist (Phase 6). Check
-its step comes before the auto-ready step in the pipeline.
+--language <lang>`. It wires the models into the function only once they exist (Phase 6). It
+inserts the step first in the pipeline, so a second function runs before the first: reorder
+the steps when that matters, and check auto-ready stays last.
 
 Python, before you write the function body: run
 `python3 <author-composition>/scripts/setup_venv.py`, where `<author-composition>` is the
@@ -344,7 +365,8 @@ directory containing that skill's SKILL.md, beside this skill's directory (why i
 
 ## Phase 8: The ProviderConfig
 
-**Every project needs a ProviderConfig, and `--scratch` gives you none.** Create
+**Every project needs a ProviderConfig, and `--scratch` or up v1's `project init` gives you
+none.** Create
 `examples/providerconfig.yaml`, matching the provider family from Phase 4: by default a
 `ClusterProviderConfig` named `default`, unless the project's spec or API names another
 config (charter §5). Without it, every managed resource sits unauthenticated while the build
@@ -356,7 +378,8 @@ for the e2e test only what author-tests' `e2e.md` says an `E2ETest` asserts.
 
 ## Phase 9: Final build, and report
 
-`up project build` again; it produces the package under `_output/` (`.uppkg`).
+`up project build` again; it produces the package under `_output/`: `<name>.uppkg`, or
+`<name>.xpkg` with up v1.0.0-rc.1, the same layout (the extraction below works on both).
 
 A `.uppkg` is a tar of gzipped layers, `<sha256>.tar.gz` files that `manifest.json` lists. The
 configuration's `package.yaml` (meta, XRDs, compositions, an MRAP) is in one layer, and the
@@ -369,7 +392,7 @@ composition or MRAP ships, read only the configuration's `package.yaml`, extract
 directory so an older extraction cannot make the grep pass (one command):
 
 ```bash
-pkg=$(mktemp -d) && tar -xf _output/<name>.uppkg -C "$pkg" && echo "extracted: $pkg"
+pkg=$(mktemp -d) && tar -xf _output/<name>.uppkg -C "$pkg" && echo "extracted: $pkg"   # up v1: .xpkg
 for l in "$pkg"/*.tar.gz; do
   if tar -xzOf "$l" package.yaml 2>/dev/null | grep -qx 'kind: Configuration'; then tar -xzOf "$l" package.yaml; fi
 done > "$pkg/configuration.yaml"   # then grep this file
@@ -393,7 +416,7 @@ Checks for you before you report, not a report format (charter §4: report what 
 - XRD written by hand, with the schema the user or spec defined, and `check_xrd_schema.py` run
 - First build generated the models (the Phase 6 model tree exists)
 - `up function generate` created the function, its step before auto-ready
-- Final build succeeded (`.uppkg` under `_output/`)
+- Final build succeeded (`.uppkg`, on up v1 `.xpkg`, under `_output/`)
 - No unbounded dependency: every package dependency's `version` caps the major you built
   against (`'>=v2.0.0, <v3.0.0'`), never `'>=v0.0.0'`
 - Example XRs and `examples/providerconfig.yaml` created
