@@ -15,7 +15,9 @@ Function and test syntax is under `control-plane-project-charter/references/lang
 The XRD has no template here: write it from the v2 skeleton in
 `control-plane-project-charter/references/charter/v2-resources.md` (SKILL.md Phase 3).
 
-### upbound.yaml
+### Project file
+
+`upbound.yaml` (up v0.x):
 
 ```yaml
 apiVersion: meta.dev.upbound.io/v2alpha1
@@ -37,7 +39,30 @@ spec:
   source: github.com/{org}/{project-name}
 ```
 
+`crossplane-project.yaml` (up v1): `apiVersion: dev.crossplane.io/v1alpha1`, and each
+dependency moves under `xpkg:` in `spec.dependencies`; the rest of `spec` is the same (built
+with up v1.0.0-rc.1):
+
+```yaml
+apiVersion: dev.crossplane.io/v1alpha1
+kind: Project
+metadata:
+  name: {project-name}
+spec:
+  dependencies:
+    - type: xpkg
+      xpkg:
+        apiVersion: pkg.crossplane.io/v1
+        kind: Function
+        package: xpkg.upbound.io/crossplane-contrib/function-auto-ready
+        version: '>=v0.2.1, <v1.0.0'
+  # description … source: as in upbound.yaml
+```
+
 ### Provider dependency
+
+An entry in `spec.dependsOn`; in `crossplane-project.yaml`, the same four keys under `xpkg:` in
+an entry of `spec.dependencies` with `type: xpkg`, as above:
 
 ```yaml
 - apiVersion: pkg.crossplane.io/v1
@@ -179,7 +204,7 @@ conflicts with a draft value, normalize the value or relax the constraint, or as
 |---|---|
 | The model tree (SKILL.md Phase 6) has no `.m.` models after the first build | the provider is v1.x; the package name is wrong |
 | `up function generate` errors about missing models | the first build did not run or failed: build, check the model tree, then generate |
-| the first build fails | `upbound.yaml` syntax, provider versions, then the XRD's syntax |
+| the first build fails | the project file's syntax, provider versions, then the XRD's syntax |
 | the final build fails | the function's own sources (Go compiles here; KCL and Python are not type-checked, charter §8), its module or dependency file, and the composition's pipeline |
 | the XR never reaches Ready | `crossplane-contrib-function-auto-ready` is not the last step in the pipeline: move your function's step before it |
 

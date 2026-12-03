@@ -40,8 +40,8 @@ code, tests, the package — beyond reading the diff. The rules behind them are 
 - Every pass-through value has a distinguishing input in at least one test (§3).
 - An entry naming only `kind` passes against any resource of that kind: the fields the change
   adds are asserted, and every `status` field the function writes is asserted on the composite.
-- No test program for a declarative file (the XRD surface, `examples/`, an MRAP,
-  `upbound.yaml`; §3), but each CEL rule the change writes was proven on an API server
+- No test program for a declarative file (the XRD surface, `examples/`, an MRAP, the
+  project file; §3), but each CEL rule the change writes was proven on an API server
   ([`xrd-design.md`](xrd-design.md#prove-the-schema-on-a-control-plane)). A program under
   `tests/` that checks repo files and exits non-zero is a linter, not a test: it adds zero tests. What
   no render reaches is covered by the build or reported uncovered (author-tests, "Checking what is not a render").
@@ -98,8 +98,8 @@ Run the two greps under "Grep your own function before you report" in
 - The report says which Kinds were checked against the provider schema and the cloud API's own
   rules, and what could not be confirmed. Silently skipping is a finding (§6; the CRD's
   `x-kubernetes-validations`: [`provider-schema.md`](provider-schema.md)).
-- Flag an unbounded dependency: a `dependsOn` `version` with no cap on the major, such as the
-  `'>=v0.0.0'` a bare `up dep add <ref>` or `up composition generate` writes
+- Flag an unbounded dependency: a package dependency's `version` with no cap on the major,
+  such as the `'>=v0.0.0'` a bare `up dep add <ref>` or `up composition generate` writes
   (author-configuration-package).
 - An external pipeline function missing from `dependsOn` fails every render with
   `unknown function`; so does an embedded function's `functionRef.name` that departs from

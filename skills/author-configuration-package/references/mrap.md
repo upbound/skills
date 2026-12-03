@@ -22,6 +22,9 @@ a wildcard prefix (`*.aws.m.upbound.io`), not a regular expression. Observed wit
   `spec.helmValues: {provider: {defaultActivations: []}}` does the same (a Space ignores it): the
   test readies only if your MRAP activates every composed kind. Otherwise a control plane proves
   only that the MRAP installs.
+- **On up v1, add no Crossplane API dependency:** a `type: crossplane` entry panics every
+  command, and the MRAP builds and ships without it (up v1.0.0-rc.1). To remove one a
+  migration kept: `control-plane-project-charter` §2, bug 1. The next bullet is up v0.x only.
 - **`up dep add --api crossplane:<tag>` writes `spec.apiDependencies`** (`- type: crossplane`
   with `crossplane: {version: <tag>}`), a list separate from `dependsOn`. It adds the MRAP models
   for every language; the build does not need it, and nothing in `apiDependencies` ships in the

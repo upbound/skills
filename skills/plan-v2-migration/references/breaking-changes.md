@@ -62,7 +62,9 @@ spec:
     type: k8s
 ```
 
-Then `up dep update-cache` and `up project build` regenerate the models.
+Then `up dep update-cache` and `up project build` regenerate the models. A
+`crossplane-project.yaml` (up v1) has no v1 form to change, and takes the Kubernetes entry under
+`spec.dependencies` (`up dependency add k8s:v1.33.0`; `control-plane-project-charter` §2).
 
 ## XRD
 

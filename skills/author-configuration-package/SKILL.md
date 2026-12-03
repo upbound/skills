@@ -75,7 +75,10 @@ and not in the spec: ask, with the tables in
 
 ## Phase 2: Start or open the project
 
-`test -f upbound.yaml` tells you which. In an existing project, list its APIs
+The project file tells you which, and which CLI builds it: `upbound.yaml` (up v0.x) or
+`crossplane-project.yaml` (up v1). Where this skill names `upbound.yaml`, `dependsOn` or
+`apiDependencies`, a Crossplane project uses the fields in the table in charter §2 ("Which
+project file, which CLI"). In an existing project, list its APIs
 (`apis/*/definition.yaml`): add a resource from Phase 3, or change one: read it, edit it,
 rebuild.
 
@@ -119,9 +122,9 @@ anything else (`control-plane-project-charter/references/charter/generators.md`)
   **Set `repository`, `source` and `maintainer` before any generator runs**: `spec.repository`
   names the embedded function in every `functionRef`
   (`control-plane-project-charter/references/charter/generators.md`). A Go module generated
-  earlier, or bundled by a template, keeps the template path; that doesn't affect the build. An
-  `upbound.yaml` and a `.gitignore` to start from:
-  [templates.md](references/templates.md), sections `upbound.yaml` and `.gitignore`.
+  earlier, or bundled by a template, keeps the template path; that doesn't affect the build. A
+  project file and a `.gitignore` to start from:
+  [templates.md](references/templates.md), sections `Project file` and `.gitignore`.
 - Templates leave `examples/example/example.yaml` (`kind: Example`, `spec: {}`), backed by no
   XRD. Delete it; the real example is the file `up example generate` writes.
 
@@ -275,8 +278,8 @@ package name.
   transitively, but add it explicitly when you compose a base resource directly.
 - When more than one package could fit, ask the user, listing the candidates.
 - **Always pass a constraint that caps the major:** `up dep add '<ref>:>=v2.0.0, <v3.0.0'`
-  (accepted by up v0.55.0). A bare `<ref>` records `version: '>=v0.0.0'`, and `'>=v2.0.0'`
-  alone still accepts any later major.
+  (accepted by up v0.55.0 and v1.0.0-rc.1). A bare `<ref>` records `version: '>=v0.0.0'`, and
+  `'>=v2.0.0'` alone still accepts any later major.
 - **The CLI rewrites `upbound.yaml`.** When there is at least one dependency, `up dep add`,
   `up project build`, `up test run` and `up test generate` re-serialise it on every run, even
   when nothing changed. Comments are stripped, keys are sorted, sequences are un-indented, and
@@ -284,7 +287,9 @@ package name.
   reason for a constraint in the README, not in a comment. Expect `upbound.yaml` in `git diff`
   after a build or a test run, but before attributing that diff to the CLI, confirm it is
   formatting only: no dependency or version constraint changed, other than the legacy-entry
-  rewrite above (the same package and constraint, in the new shape).
+  rewrite above (the same package and constraint, in the new shape). up v1.0.0-rc.1 rewrites
+  `crossplane-project.yaml`, and strips its comments, only on `up dependency add`; `up project
+  build`, `up test generate` and `up test run` leave it as it is.
 - **External pipeline functions must be declared dependencies.** Embedded functions (built from
   `functions/`) are wired automatically. An external `functionRef` (its dependency's
   `<org>-<repo>`: `crossplane-contrib-function-patch-and-transform`) missing from `dependsOn` or
@@ -299,7 +304,9 @@ package name.
 Writing a ManagedResourceActivationPolicy, or running `up dep add --api crossplane:<tag>`:
 read [mrap.md](references/mrap.md) first. The manifest must sit under `apis/` or it is
 silently left out of the package, `up project build` barely validates it, and `--api` writes
-`spec.apiDependencies`: a `dependsOn` entry for the Crossplane API fails the build.
+`spec.apiDependencies`: a `dependsOn` entry for the Crossplane API fails the build. On up v1
+add no `crossplane` dependency at all: it panics every command (charter §2, bug 1, which also
+says how to remove a migrated one).
 
 ## Phase 5: Generate the composition
 
@@ -382,12 +389,12 @@ the commands and exit codes, the layer reached (package build), and what you ass
 
 Checks for you before you report, not a report format (charter §4: report what ran):
 
-- Project structure created, with `upbound.yaml` metadata set before any generator ran
+- Project structure created, with the project file's metadata set before any generator ran
 - XRD written by hand, with the schema the user or spec defined, and `check_xrd_schema.py` run
 - First build generated the models (the Phase 6 model tree exists)
 - `up function generate` created the function, its step before auto-ready
 - Final build succeeded (`.uppkg` under `_output/`)
-- No unbounded dependency: every `dependsOn` `version` caps the major you built against
-  (`'>=v2.0.0, <v3.0.0'`), never `'>=v0.0.0'`
+- No unbounded dependency: every package dependency's `version` caps the major you built
+  against (`'>=v2.0.0, <v3.0.0'`), never `'>=v0.0.0'`
 - Example XRs and `examples/providerconfig.yaml` created
 - The hand-off names the next skill

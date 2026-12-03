@@ -32,7 +32,7 @@ the branch if there is one:
 
 ```bash
 test -f .agents/plans/CROSSPLANE_V2_MIGRATION.md || echo "no plan: run plan-v2-migration first"
-grep -n '^apiVersion:' upbound.yaml
+grep -n '^apiVersion:' upbound.yaml           # none to change in a crossplane-project.yaml
 grep -rl 'kind: CompositeResourceDefinition' apis/ | xargs grep -l 'apiextensions.crossplane.io/v1$'
 ```
 
@@ -50,6 +50,7 @@ stage 5.
 ```bash
 # on migrate-to-v2, checked out in stage 0
 # edit upbound.yaml: apiVersion, each dependency version from the plan, apiDependencies if listed
+# (crossplane-project.yaml: the versions, and the k8s entry in spec.dependencies if listed)
 up dep update-cache
 up project build
 ```

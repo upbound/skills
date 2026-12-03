@@ -81,8 +81,8 @@ project already has tests.
    in `examples/*/*.yaml`) — do not ask. **Modifying a test:** read it, match its language and
    style, and understand its current assertions before you change them.
 2. **Checking what is not a render.** `up test run` evaluates `CompositionTest`, `OperationTest`
-   and `E2ETest` objects and nothing else. For the declarative files — dependencies in `upbound.yaml`, the
-   XRD, `examples/`, a `ManagedResourceActivationPolicy` — sort what can be checked:
+   and `E2ETest` objects and nothing else. For the declarative files — dependencies in the project
+   file, the XRD, `examples/`, a `ManagedResourceActivationPolicy` — sort what can be checked:
 
    - **What a render reaches, cover with a render.** XRD defaults reach the render through
      `xrdPath` (charter §2, §8), so assert the defaulted values on the composite. Render a shipped

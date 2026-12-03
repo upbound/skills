@@ -70,7 +70,7 @@ you write or change a line, even in a project that already has code (Go: `go.md`
 `go/functions.md`; Python: `python.md`, `python/patterns.md`; KCL: `kcl.md`, `kcl/patterns.md`;
 go-templating and TypeScript: their one file, `go-templating.md` or `typescript.md`): its layout,
 imports and bootstrap are wrong by default if you guess. No functions yet: take it
-from `upbound.yaml`, else an existing function, else as
+from the project file, else an existing function, else as
 `control-plane-project-charter/references/languages/README.md` says (and when to add a step in
 another language).
 

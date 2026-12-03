@@ -260,7 +260,8 @@ Trimmed from `function-template-typescript`, which adds jest, eslint and prettie
 ## Build and test
 
 `up` v0.55.0 can package a function it does not build: an entry in `upbound.yaml`
-`spec.functions` with `source: Tarball` points at one OCI image tarball per architecture, named
+`spec.functions` (the same fields in `crossplane-project.yaml`, up v1.0.0-rc.1) with
+`source: Tarball` points at one OCI image tarball per architecture, named
 `<pathPrefix>-<arch>.tar` (or `.tar.gz`) relative to the project root. The function's package
 repository is `<project-repository>_<name>`, the same as a `Directory` function of that name, so
 the composition's `functionRef` does not change.
@@ -273,7 +274,7 @@ the composition's `functionRef` does not change.
 - The image must report the architecture its file name claims, or the build fails.
 
 ```yaml
-# upbound.yaml
+# upbound.yaml, or crossplane-project.yaml
 spec:
   architectures: [amd64, arm64]
   functions:

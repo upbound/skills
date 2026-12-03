@@ -30,7 +30,7 @@ No group in the context, or a group that does not exist: report it, and never cr
 `control-plane-project-charter/references/charter/targets.md`). A one-second check predicts it:
 
 ```bash
-REPO=$(yq -r '.spec.repository // .metadata.name' upbound.yaml | sed 's|.*/||')
+REPO=$(cat upbound.yaml crossplane-project.yaml 2>/dev/null | yq -r '.spec.repository // .metadata.name' | sed 's|.*/||')
 up repository get "$REPO" --format=json 2>/dev/null \
   | python3 -c 'import json,sys; d=json.load(sys.stdin); d=d[0] if isinstance(d,list) else d; print("public =", d.get("public"))' \
   || echo "repository does not exist yet"
