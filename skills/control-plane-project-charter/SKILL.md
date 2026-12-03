@@ -338,7 +338,12 @@ with …`), and the CRD's CEL rules, which can require a field the model leaves 
 caches each provider's CRDs at
 `~/.up/cache/xpkg.upbound.io/<org>/<package>@<version>/<plural>.<group>.yaml`, one directory per
 version pulled (take the one the build resolved); `grep -E '^ *(- )?(rule|message): ' <crd>`
-prints every `x-kubernetes-validations` rule (its first line) with its message. Then check the
+prints every `x-kubernetes-validations` rule (its first line) with its message. up v1.0.0-rc.1
+keeps each pulled package as one gzipped manifest stream instead, in
+`~/Library/Caches/crossplane/xpkg/` on macOS (`--cache-dir`, `$CROSSPLANE_XPKG_CACHE`), named
+`xpkg-<host>-<org>-<package>-sha256-<digest>.gz`, the package name cut short: the newest file
+for the package (`ls -t`) is the one the last build resolved, and `gunzip -c <file> | grep …`
+reads its CRDs. Then check the
 cloud API's own rules (name formats, reserved prefixes, create-only fields), and treat *one
 list element → one object* as a decision you justify, not the default.
 

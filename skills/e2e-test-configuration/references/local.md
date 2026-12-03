@@ -23,6 +23,10 @@ those tagged up v1.0.0-rc.1 were observed with it.
   (`control-plane-project-charter/references/charter/targets.md`), so a failing `up ctx . --short` is not a
   failed precondition here. It does read the default up profile: see targets.md, "Which control plane a run
   uses".
+- **On up v1, match the profile's organization.** If the profile `up profile list` marks `*` has an
+  ORGANIZATION other than the `<org>` in `spec.repository`, add `--organization <org>` to the target flags:
+  without it the XR never composes and the run fails after `timeoutSeconds` (up v1.0.0-rc.1; targets.md,
+  "Which control plane a run uses").
 - **Credentials are a static Secret** in `extraResources`: `credentials.source: Secret` plus
   `secretRef: {namespace, name, key}`, built from a `UP_*` variable. `source: Upbound` web identity does not work
   on kind. The shapes, the AWS credentials-file format and how to build it in memory are in author-tests'
@@ -45,7 +49,7 @@ those tagged up v1.0.0-rc.1 were observed with it.
 
 ```bash
 up test run "tests/e2etest-<n>" --e2e --local
-up test run "tests/e2etest-<n>" --e2e --provider kind     # up v1
+up test run "tests/e2etest-<n>" --e2e --provider kind     # up v1; --organization <org>: Preconditions
 ```
 
 inside the run idiom in SKILL.md Phase 4. Optional:

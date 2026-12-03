@@ -27,7 +27,8 @@ not guess from the first segment. On up v1 the context decides nothing: a run wi
 **2. Not on a Space, or local KIND chosen?** Name it anyway:
 
 ```bash
-up project run --local --timeout=20m     # up v1: --provider kind
+up project run --local --timeout=20m     # up v1: --provider kind, and --organization <org> when the
+                                         # profile's differs from spec.repository's (charter targets.md)
                                          # the --timeout default is 5m, short for a first run
 ```
 
