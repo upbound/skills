@@ -132,25 +132,25 @@ column in a Crossplane project (up v1.0.0-rc.1):
 
 **Never migrate a project on your own.** `up project migrate` (up v1) writes
 `crossplane-project.yaml` by this table, deletes `upbound.yaml` (`--keep-old` keeps it,
-`--dry-run` only prints the result), rewrites the model imports in function and test code, and
-prints what to run next: `up dependency update-cache`, then `go mod tidy` in each Go function
-directory. Whether and when is the user's decision. With an Upbound project and only up v1,
-stop and report that it needs up v0.x or `up project migrate`. Two bugs in v1.0.0-rc.1, each
-with a workaround:
+`--dry-run` only prints the result), rewrites the model imports and identifiers in function and
+test code, and prints what to run next: `up dependency update-cache`, then `go mod tidy` in each
+Go function directory. Whether and when is the user's decision. With an Upbound project and only
+up v1, stop and report that it needs up v0.x or `up project migrate`. Two bugs in v1.0.0-rc.1,
+each with a workaround:
 
 1. **A `type: crossplane` dependency panics every command** (`panic: no image for tool
    crossplane in the image catalog`), `up dependency add crossplane:<tag>` included. On up v1
    never add one: an MRAP is plain YAML and builds and ships without it. Migrate keeps the
-   legacy entry, though its help says it drops it, and panics after writing the files. Delete
-   the entry from `spec.apiDependencies` before migrating; after a migration, delete it from
-   `spec.dependencies` by hand (there is no `up dependency remove`) and run
-   `up dependency update-cache`.
-2. **Go no longer compiles after migrate.** It rewrites the import paths but not the new
-   capitalisation of the generated constants: `BucketAPIVersions3AwsMUpboundIoV1Beta1` is now
-   `BucketAPIVersionS3AwsMUpboundIoV1Beta1`, and `…APIVersionmetaDevUpboundIo…` is now
-   `…APIVersionMetaDevUpboundIo…`. Fix it with
+   legacy entry, though its help says it drops it, and panics halfway. Delete the entry from
+   `spec.apiDependencies` before migrating, and migrate completes, Go code included. After a
+   migration that panicked, delete it from `spec.dependencies` by hand (there is no
+   `up dependency remove`) and run `up dependency update-cache`.
+2. **After that panic, Go no longer compiles.** Migrate stopped after rewriting the import
+   paths, before the new capitalisation of the generated constants:
+   `BucketAPIVersions3AwsMUpboundIoV1Beta1` is now `BucketAPIVersionS3AwsMUpboundIoV1Beta1`, and
+   `…APIVersionmetaDevUpboundIo…` is now `…APIVersionMetaDevUpboundIo…`. Fix it with
    `perl -pi -e 's/APIVersion([a-z])/APIVersion\u$1/g'` over the Go files in `functions/` and
-   `tests/`.
+   `tests/`, then `go mod tidy`.
 
 ## 3. Develop test-first (RED → GREEN → REFACTOR)
 
