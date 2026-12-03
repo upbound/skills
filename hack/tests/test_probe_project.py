@@ -32,18 +32,24 @@ spec:
     plural: networks
 """
 
+UPBOUND = "apiVersion: meta.dev.upbound.io/v2alpha1\nkind: Project\n"
+# up v1.0.0-rc.1: models under spec.paths.schemas, `schemas` unless set (`.up` after a migrate).
+CROSSPLANE = "apiVersion: dev.crossplane.io/v1alpha1\nkind: Project\nspec:\n  repository: example.com/x\n"
+MIGRATED = CROSSPLANE + "  paths:\n    schemas: .up\n"
+
 
 class ProbeProjectTest(unittest.TestCase):
-    def project(self, xrd_version: str) -> Path:
+    def project(self, xrd_version: str, project_file: str = UPBOUND, schemas: str = ".up") -> Path:
         root = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, root)
-        (root / "upbound.yaml").write_text("apiVersion: meta.dev.upbound.io/v2alpha1\nkind: Project\n")
+        name = "upbound.yaml" if project_file == UPBOUND else "crossplane-project.yaml"
+        (root / name).write_text(project_file)
         (root / "apis" / "networks").mkdir(parents=True)
         for i, version in enumerate(xrd_version.split(",")):  # "v1,v2": a mixed project
             (root / "apis" / "networks" / f"definition{i}.yaml").write_text(XRD.format(version=version))
         (root / "functions" / "fn").mkdir(parents=True)
         (root / "functions" / "fn" / "pyproject.toml").write_text("")  # SDK layout: `models.`
-        models = root / ".up" / "python" / "models"
+        models = root / schemas / "python" / "models"
         for dotted, cls in (
             ("io.upbound.dev.meta.e2etest", "E2ETest"),
             ("io.upbound.dev.meta.compositiontest", "CompositionTest"),
@@ -155,6 +161,23 @@ class ProbeProjectTest(unittest.TestCase):
         out = self.probe(self.project("v2"), "ManagedResourceActivationPolicy")
         self.assertIn("NOT FOUND", out)
         self.assertIn("up dep add --api crossplane:<tag>", out)
+        self.assertIn("mrap.md", out)
+
+    def test_crossplane_project_reads_models_from_schemas(self):
+        out = self.probe(self.project("v2", CROSSPLANE, "schemas"), "VPC")
+        self.assertIn("models:        schemas/python/models", out)
+        self.assertIn("USE THIS", self.line(out, "io.upbound.m.aws.ec2.vpc"))
+
+    def test_migrated_crossplane_project_reads_models_from_paths_schemas(self):
+        out = self.probe(self.project("v2", MIGRATED, ".up"), "VPC")
+        self.assertIn("models:        .up/python/models", out)
+        self.assertIn("USE THIS", self.line(out, "io.upbound.m.aws.ec2.vpc"))
+
+    def test_missing_kind_on_a_crossplane_project_adds_no_crossplane_dependency(self):
+        # On up v1 a `crossplane` dependency panics every command (rc.1); the MRAP is plain YAML.
+        out = self.probe(self.project("v2", CROSSPLANE, "schemas"), "ManagedResourceActivationPolicy")
+        self.assertIn("NOT FOUND", out)
+        self.assertNotIn("--api crossplane", out)
         self.assertIn("mrap.md", out)
 
 

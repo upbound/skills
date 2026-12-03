@@ -16,10 +16,11 @@ Three rules decide the whole design, all verified rather than assumed:
    for the real run.
 
 2. **Install the generated models LAST, and editable.** Every function and test
-   `pyproject.toml` declares `crossplane-models @ file:./../../.up/python` as an ordinary
-   dependency, so installing one of them copies the models into site-packages and silently
-   replaces an editable install. Installed editable and last, pip writes a plain .pth
-   pointing at .up/python, so `up project build` regenerating the models — new provider,
+   `pyproject.toml` declares `crossplane-models @ file:./../../.up/python` (`schemas/python`
+   in a new Crossplane project) as an ordinary dependency, so installing one of them copies
+   the models into site-packages and silently replaces an editable install. Installed
+   editable and last, pip writes a plain .pth pointing at that directory, so `up project
+   build` regenerating the models — new provider,
    new Kind, changed field — is picked up with no reinstall at all.
 
 3. **Create the venv on an interpreter the project's own pins accept.** Every generated
@@ -48,9 +49,20 @@ from pathlib import Path
 
 def find_root(start: Path) -> Path | None:
     for d in [start, *start.parents]:
-        if (d / "upbound.yaml").is_file():
+        if (d / "crossplane-project.yaml").is_file() or (d / "upbound.yaml").is_file():
             return d
     return None
+
+
+def schemas_dir(root: Path) -> Path:
+    """Where up writes the models: `.up` for upbound.yaml; for crossplane-project.yaml its
+    spec.paths.schemas, `schemas` by default and `.up` after `up project migrate`."""
+    project = root / "crossplane-project.yaml"
+    if not project.is_file():
+        return root / ".up"
+    m = re.search(r"^( +)paths:[ \t]*\n(?:\1 .*\n)*?\1 +schemas:[ \t]*['\"]?([^'\"\s#]+)",
+                  project.read_text(), re.M)
+    return root / (m.group(2) if m else "schemas")
 
 
 def layout_of(d: Path) -> str:
@@ -78,7 +90,7 @@ def requires_python(root: Path) -> list[tuple[str, int, int]]:
     """
     clauses: list[tuple[str, int, int]] = []
     seen: set[str] = set()
-    files = [root / ".up" / "python" / "pyproject.toml"]
+    files = [schemas_dir(root) / "python" / "pyproject.toml"]
     for kind in ("functions", "tests"):
         base = root / kind
         if base.is_dir():
@@ -161,12 +173,14 @@ def main() -> int:
 
     root = find_root(Path(args.project).resolve())
     if root is None:
-        print(f"ERROR: no upbound.yaml in {args.project} or any parent.", file=sys.stderr)
+        print(f"ERROR: no crossplane-project.yaml or upbound.yaml in {args.project} or any "
+              "parent.", file=sys.stderr)
         return 2
 
-    models_pkg = root / ".up" / "python"
+    models_pkg = schemas_dir(root) / "python"
+    models_rel = models_pkg.relative_to(root)
     if not (models_pkg / "models").is_dir():
-        print("ERROR: no .up/python/models. The models are generated, never hand-written:\n"
+        print(f"ERROR: no {models_rel}/models. The models are generated, never hand-written:\n"
               "    up project build", file=sys.stderr)
         return 2
 
@@ -252,10 +266,10 @@ def main() -> int:
     rc, out = run([*pip, "-e", str(models_pkg)])
     if rc != 0:
         sys.stdout.flush()
-        print("FAIL     .up/python (models)", file=sys.stderr)
+        print(f"FAIL     {models_rel} (models)", file=sys.stderr)
         print(out, file=sys.stderr)
         return 1
-    print("  ok       .up/python  (models, editable — regeneration needs no reinstall)")
+    print(f"  ok       {models_rel}  (models, editable — regeneration needs no reinstall)")
 
     # 3. Verify rather than assume.
     probe = ("import importlib.util as u, sys;"
