@@ -415,8 +415,10 @@ you were asked to run — an E2E test, `up project run` — is not a side effect
 to make it work is.
 
 - **Never create a group, Space or control plane to make a command work.**
-- **Never let the context choose the target silently.** Read it with `up ctx . --short`, or
-  pass `--local`; a local KIND result is not a Space result.
+- **Never let the context or a default choose the target silently.** On up v0.55.0 read it with
+  `up ctx . --short`, or pass `--local`; on up v1 pass `--provider kind` or `--provider spaces`,
+  since a run without it goes to `spec.runtime.provider`, else kind, and `--provider kubeconfig`
+  only for a cluster the user named. A local KIND result is not a Space result.
 - **Never pass `--public` on your own initiative.** It publishes the user's package — an
   irreversible disclosure, never a debugging step.
 - **Never pass a `--kubeconfig` you did not write and check in this run.**
@@ -436,7 +438,7 @@ produce a valid result. Starting it anyway spends real time on a failure whose c
 already knew.
 
 **Detail:** [`charter/targets.md`](references/charter/targets.md) — read it before a run on a
-Space, or one without a target flag (a `--local` E2E run reads e2e-test-configuration's
+Space, or one without a target flag (a local kind E2E run reads e2e-test-configuration's
 `local.md` instead) — has which control plane a run lands on, how to read `up ctx`, how the
 group defaults to `default`, why a bad `--kubeconfig` silently goes local, what `--public`
 does and does not change, diagnosing `context deadline exceeded`, and teardown.

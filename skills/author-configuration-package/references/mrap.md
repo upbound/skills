@@ -16,7 +16,8 @@ a wildcard prefix (`*.aws.m.upbound.io`), not a regular expression. Observed wit
   `activate` entries are not checked against any CRD. Whether it ships is in the package's
   `package.yaml` ([SKILL.md](../SKILL.md), Phase 9); whether it works, verify on a control plane.
 - **The default policy hides its effect.** UXP's default MRAP activates `*`. To see yours, start
-  the control plane without it (`up project run --local --no-default-mrap`; charter §9 decides
+  the control plane without it (`up project run --local --no-default-mrap`, up v1
+  `--provider kind --no-default-mrap`; charter §9 decides
   whether you may) and check that exactly the MRDs you listed are Active; an unlisted kind has no
   CRD, so a `kubectl get` naming it fails, even beside others. In a local E2E, the `E2ETest`'s
   `spec.helmValues: {provider: {defaultActivations: []}}` does the same (a Space ignores it): the

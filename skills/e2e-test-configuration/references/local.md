@@ -1,4 +1,4 @@
-# Running E2E on a local kind control plane (`--local`)
+# Running E2E on a local kind control plane (`--local`, up v1 `--provider kind`)
 
 - [Preconditions](#preconditions)
 - [Target flags](#target-flags)
@@ -8,8 +8,9 @@
 - [Evidence and cleanup](#evidence-and-cleanup)
 - [Leaks](#leaks)
 
-Read before running `up test run --e2e --local`. [SKILL.md](../SKILL.md) has what both targets share.
-Facts below come from the up v0.55.0 source and runs, and may change between versions.
+Read before running `up test run --e2e --local` (up v1: `--provider kind`). [SKILL.md](../SKILL.md) has what
+both targets share. Facts below come from the up v0.55.0 source and runs, and may change between versions;
+those tagged up v1.0.0-rc.1 were observed with it.
 
 ## Preconditions
 
@@ -17,7 +18,7 @@ Facts below come from the up v0.55.0 source and runs, and may change between ver
   library; you need the `kind` CLI only to look inside or clean up.
 - **List `kind get clusters` and `docker ps -a` before the run, and keep the lists.** Anything already there
   is not this run's, even with this project's `<project>-uptest-` name (SKILL.md, Never and Phase 2): report it.
-- **Don't run `up ctx`, or check a repository, `--public` or the group.** `--local` needs no context or
+- **Don't run `up ctx`, or check a repository, `--public` or the group.** The kind target needs no context or
   profile, and it sideloads the package instead of pushing it
   (`control-plane-project-charter/references/charter/targets.md`), so a failing `up ctx . --short` is not a
   failed precondition here. It does read the default up profile: see targets.md, "Which control plane a run
@@ -31,7 +32,9 @@ Facts below come from the up v0.55.0 source and runs, and may change between ver
   non-root user. Under `umask 077` it can't read them and exits; the run waits at `Waiting for package to
   be ready` until `context deadline exceeded`, about 10 min later (observed with up v0.55.0). `docker logs
   <cluster>-registry` shows `open /registry-data/.certs/tls.crt: permission denied`. To protect a credentials
-  file, `chmod 600` that file; better, write no file at all.
+  file, `chmod 600` that file; better, write no file at all. up v1.0.0-rc.1 writes them to
+  `${TMPDIR:-/tmp}/crossplane-local-registry/<cluster>/.certs/`, world-readable even under `umask 077`
+  (observed with `up project run --provider kind`).
 - **A leftover kind cluster can exhaust the host's inotify instances.** On a Linux host with
   `fs.inotify.max_user_instances` at 128, two kind clusters used them up: kube-proxy logged
   `too many open files`, and the run failed at `✗ Creating local development control plane` when the
@@ -42,6 +45,7 @@ Facts below come from the up v0.55.0 source and runs, and may change between ver
 
 ```bash
 up test run "tests/e2etest-<n>" --e2e --local
+up test run "tests/e2etest-<n>" --e2e --provider kind     # up v1
 ```
 
 inside the run idiom in SKILL.md Phase 4. Optional:
@@ -55,8 +59,8 @@ inside the run idiom in SKILL.md Phase 4. Optional:
 ## What the run does
 
 1. Creates a kind cluster whose name starts `<project>-uptest-` (shortened: below) on the node image
-   `xpkg.upbound.io/upbound/kind-node`: Kubernetes v1.37.0 with up v0.55.0. It also starts a local OCI registry
-   container (`upbound/olareg`).
+   `xpkg.upbound.io/upbound/kind-node`: Kubernetes v1.37.0 with up v0.55.0 (`kindest/node:v1.37.0` with up
+   v1.0.0-rc.1). It also starts a local OCI registry container (`upbound/olareg`).
 2. Installs UXP: `spec.crossplane.version` or `--control-plane-version` if set, otherwise **the latest stable
    UXP**. `spec.crossplane.autoUpgrade.channel` is ignored on this path.
 3. Sideloads the built package into the local registry.
@@ -67,7 +71,9 @@ inside the run idiom in SKILL.md Phase 4. Optional:
    cluster, the registry and its directory. `spec.skipDelete: true` or `--skip-control-plane-cleanup` skips it,
    and so, silently, does a failure in those steps, or a panic ([Leaks](#leaks)).
 
-The first progress line is `Creating local development control plane...`.
+The first progress line is `Creating local development control plane...`. up v1.0.0-rc.1 prints no such line:
+it creates the cluster while it builds the package, and its first control-plane line is
+`Loading packages into control plane...`.
 
 ## Timings (observed with up v0.55.0)
 
@@ -82,9 +88,10 @@ Size `timeoutSeconds` to what you provision (author-tests' `e2e.md` reference); 
 ## Reaching the cluster while it runs
 
 The cluster exists only during the run. Its name is `<project>-uptest-<test>` shortened: observed with up
-v0.55.0, a 56-character name became its first 49 characters, ending in `-`. Don't derive it, and don't wait on
+v0.55.0, a 56-character name became its first 49 characters, ending in `-`; with up v1.0.0-rc.1, a 54-character
+one became its first 49. Don't derive it, and don't wait on
 a word such as `cluster`: find it with `kind get clusters`, the entry starting `<project>-uptest-` that was not
-in your list from before the run. The registry container is `<cluster>-registry`.
+in your list from before the run. The registry container is `<cluster>-registry` with both.
 
 ```bash
 kind get clusters                                   # the new entry starting <project>-uptest-
@@ -194,7 +201,8 @@ After the run the cluster is gone, so `kubectl get managed` no longer works. The
   the cluster, a failure before `up` has its control plane back skips teardown with no message: the UXP
   install (a bad `--control-plane-version` or Helm value), the license, the pull secret, the registry, the
   image config, `setupTimeoutSeconds` running out, or an interrupt, all during `Creating local development
-  control plane`. The kind cluster, `<cluster>-registry` and `${TMPDIR:-/tmp}/up-local-registry/<cluster>/` stay
+  control plane`. The kind cluster, `<cluster>-registry` and `${TMPDIR:-/tmp}/up-local-registry/<cluster>/` (up v1:
+  `crossplane-local-registry/`) stay
   behind (observed with up v0.55.0: `✗ Creating local development control plane`, and no `Tearing down`
   line). kind cleans up after a failure inside its own create. A later setup failure (sideload,
   `initResources`, the package wait, `extraResources`) is torn down. An `E2ETest` without `timeoutSeconds` panics after setup (exit 2) and leaks
@@ -207,4 +215,5 @@ After the run the cluster is gone, so `kubectl get managed` no longer works. The
 - **`kind delete cluster` leaves the registry container behind**
   (`control-plane-project-charter/references/charter/targets.md`). If you delete a leaked cluster by hand, check
   `docker ps -a` for this run's registry container (`upbound/olareg`) and remove it with
-  `docker rm -f -v <container>`, then `rm -rf ${TMPDIR:-/tmp}/up-local-registry/<cluster>`.
+  `docker rm -f -v <container>`, then `rm -rf ${TMPDIR:-/tmp}/up-local-registry/<cluster>` (up v1:
+  `crossplane-local-registry/<cluster>`).

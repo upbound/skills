@@ -36,7 +36,7 @@ exported in an earlier command is gone by the next one.
 
 ```bash
 export UP_AWS_CREDENTIALS="<credentials file contents>"   # build it as author-tests' e2e.md shows
-up test run "tests/e2etest-<n>" --e2e <target flags>       # --local, or a Space's: e2e-test-configuration
+up test run "tests/e2etest-<n>" --e2e <target flags>       # --local (up v1: --provider kind), or a Space's: e2e-test-configuration
 ```
 
 **Read the variable in a way that fails loudly when it is missing.** A silent fallback to
