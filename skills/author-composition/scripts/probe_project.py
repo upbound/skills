@@ -258,7 +258,7 @@ def main() -> int:
         return 10  # validation failure
     root = find_root(start)
     if root is None:
-        print(f"ERROR: no upbound.yaml found in {start} or any parent. "
+        print(f"ERROR: no crossplane-project.yaml or upbound.yaml in {start} or any parent. "
               f"Pass --project <project-root>.", file=sys.stderr)
         return 2  # not found
     os.chdir(root)
@@ -276,8 +276,8 @@ def main() -> int:
     models_missing = not models.is_dir()
     print("models:        " + (
         f"MISSING {models.relative_to(root)} -> run `up project build` (the models are "
-        "gitignored and start empty on a fresh checkout; the build fetches the dependencies "
-        "itself; models are generated, never hand-written)"
+        "never committed, so they start empty on a fresh checkout; the build fetches the "
+        "dependencies itself; models are generated, never hand-written)"
         if models_missing else str(models.relative_to(root))))
 
     for kind_dir, label in (("functions", "function"), ("tests", "test")):

@@ -180,6 +180,11 @@ class ProbeProjectTest(unittest.TestCase):
         self.assertNotIn("--api crossplane", out)
         self.assertIn("mrap.md", out)
 
+    def test_no_project_names_both_project_files(self):
+        root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, root)
+        self.assertIn("no crossplane-project.yaml or upbound.yaml", self.probe(root, "VPC"))
+
 
 if __name__ == "__main__":
     unittest.main()
