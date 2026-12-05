@@ -43,13 +43,16 @@ grep -rl 'kind: CompositeResourceDefinition' apis/ | xargs grep -l 'apiextension
 
 The second command lists the XRDs still on v1, filtering on the kind because Compositions are
 `apiextensions.crossplane.io/v1` in both versions. Functions can lag behind both: run Phase 4's
-first grep over `functions/` too. If nothing is v1 — `upbound.yaml`, XRDs or functions — report
-that and stop. If the project is partly migrated, plan only what is left and say so.
+first grep over `functions/` too. A `crossplane-project.yaml` (up v1) has the same `apiVersion`
+in a Crossplane v1 and v2 project, so there only XRDs and functions can be v1
+(`control-plane-project-charter` §2, "Which project file"). If nothing is v1 — `upbound.yaml`,
+XRDs or functions — report that and stop. If the project is partly migrated, plan only what is
+left and say so.
 
 ## Phase 2: Map the project
 
 ```bash
-yq '.metadata.name' upbound.yaml
+cat upbound.yaml crossplane-project.yaml 2>/dev/null | yq '.metadata.name'
 find apis -name definition.yaml | sort                      # XRDs
 find apis -name composition.yaml | sort                     # compositions
 find functions tests -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort
@@ -68,7 +71,8 @@ for its report; if your harness has no sub-agents, follow the brief yourself
 (`control-plane-project-charter` §1).
 
 ```text
-Read upbound.yaml in <project root> and list every entry of spec.dependsOn.
+Read the project file in <project root> and list every package dependency: spec.dependsOn in
+upbound.yaml, the type: xpkg entries of spec.dependencies in crossplane-project.yaml.
 
 For each provider: note its name and version, then open
 https://marketplace.upbound.io/providers/<org>/<provider>/<version>#managedResources

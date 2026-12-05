@@ -11,13 +11,14 @@
 Facts shared by every command that creates a control plane: `up project run`, `up test run --e2e`, and
 `up project stop` finding one again. The procedures stay in the skills that run them
 (verify-configuration, e2e-test-configuration); [`control-plane-project-charter` §9](../../SKILL.md#9-never-create-infrastructure-as-a-side-effect)
-holds the never-rules. Facts are from the up v0.55.0 source unless marked *observed*.
+holds the never-rules. Facts are from the up v0.55.0 source unless marked *observed*; those tagged
+up v1.0.0-rc.1 were observed with it on kind, not on a Space.
 
 ---
 
 ## Which control plane a run uses
 
-The context decides, not a flag (`internal/ctp`, `EnsureDevControlPlane`):
+On up v0.55.0 the context decides, not a flag (`internal/ctp`, `EnsureDevControlPlane`):
 
 1. `--local` → a local KIND control plane, whatever the context says. It still reads the default up
    profile. With no profile it needs none. A profile with an organization whose login has expired
@@ -35,11 +36,34 @@ prints neither):
 ```text
 Creating local development control plane...          <- local KIND
 Creating development control plane in Spaces         <- Space
+Loading packages into control plane...               <- local KIND, up v1.0.0-rc.1: no creation line
 ```
+
+**On up v1 a flag decides, not the context.** `--local` is gone: `up project run`,
+`up project stop` and `up test run` fail with `up: error: unknown flag --local`.
+`--provider kind|spaces|kubeconfig` replaces it. Without `--provider` a run uses
+`spec.runtime.provider` in the project file, else **kind**, whatever the context says: a run that
+went to the current Space on v0.55.0 goes to local kind. `spaces` with an unreadable
+`--kubeconfig` fails rather than going local (`cannot determine the Spaces group; Spaces dev
+control planes require an Upbound context`). `kubeconfig` (`--use-current-context`) creates no
+control plane: it installs into whatever cluster the current context names; with
+`spec.runtime.provider: kubeconfig`, a run without `--provider` went there (all observed with up
+v1.0.0-rc.1). Pass it only when the user named that cluster.
+
+**On kind, up v1 renames the package after the profile's organization.** Under a cloud profile
+whose organization (`up profile list`, the row marked `*`) differs from the `<org>` in
+`spec.repository`, `up project run` and `up test run --e2e` with `--provider kind` installed the
+package and its functions as `xpkg.upbound.io/<profile-org>/<name>`, but the composition's
+`functionRef`s kept the project's. Every package is healthy and the XR never composes:
+`Synced=False`, `selected CompositionRevision … does not have a valid function pipeline`, and
+the revision says `cannot get Function … "<functionRef>" not found`; an E2E run fails after its
+whole `timeoutSeconds`. Pass `--organization <org>` (`--repository` is refused: `does not belong
+to your current organization`). up v0.55.0 with `--local` kept the project's name (all observed
+with one project).
 
 | | Local KIND | Space |
 |---|---|---|
-| Control plane | kind cluster `up-<project>` (`up project run`) or `<project>-uptest-<test>` (E2E; can be shortened, so read it from `kind get clusters`), plus a registry container `<cluster>-registry` | `ControlPlane` of the same name in the group |
+| Control plane | kind cluster `up-<project>` (`up project run`) or `<project>-uptest-<test>` (E2E; can be shortened, so read it from `kind get clusters`), plus a registry container `<cluster>-registry` (the same names on up v1.0.0-rc.1) | `ControlPlane` of the same name in the group |
 | Package | sideloaded into the local registry; nothing is pushed | pushed to `spec.repository`, then installed |
 | Repository, `--public`, group | none of them apply | all of them apply (below) |
 | Cloud resources | created, through the test's or project's provider credentials | created |
@@ -66,7 +90,7 @@ in this group".
 on Upbound Cloud and the literal `disconnected` on a disconnected Space, so matching
 `disconnected/` misses every Cloud Space.
 
-| `up ctx . --short` | Context is at | A run without `--local` lands in |
+| `up ctx . --short` | Context is at | A run without `--local` lands in (up v0.55.0) |
 |---|---|---|
 | exits non-zero | no Space: an organization, a non-Upbound context under a Cloud profile, **no profile at all** (every `up ctx` form prints `up: error: unknown profile type`), or a disconnected profile whose Space no longer answers (a raw `dial tcp …/configmaps/ingress-public` error, not a network fault to debug) | local KIND |
 | 2 segments: `<org>/<space>`, `disconnected/<space>` | a Space | that Space, group from the kubeconfig namespace, else `default` (below) |
@@ -89,8 +113,8 @@ specified in the current context") omits the last two steps.
 `--kubeconfig` ("Override default kubeconfig path") names a file `up` **reads** (`up project run`
 also writes it, below). A missing file is rejected at parse time. A file that exists but does not
 parse resolves no Space, so the run silently goes local (*observed*: a leftover file holding an
-error string turned a Space run into a local one). Write it fresh in this run and check it parses
-before passing it:
+error string turned a Space run into a local one; up v1's `--provider spaces` fails instead). Write
+it fresh in this run and check it parses before passing it:
 
 ```bash
 KCFG=$(mktemp -t kubeconfig.XXXXXX)
@@ -105,7 +129,9 @@ leftover too ([§9](../../SKILL.md#9-never-create-infrastructure-as-a-side-effec
 `up project run` also **rewrites** the kubeconfig's current context (the `--kubeconfig` file, if
 given) to the dev control plane it created, unless `--no-update-kubeconfig`. After a failed run it
 can point at a different control plane than the one you are diagnosing (*observed*): run `up ctx .`
-before believing `kubectl`.
+before believing `kubectl`. On up v1.0.0-rc.1, `--provider kind` switched the context of
+`~/.kube/config` even with `--no-update-kubeconfig`, `--kubeconfig <file>` or `$KUBECONFIG`, and
+`up project stop` then left it with no current context.
 
 ## Repository visibility and `--public`
 
@@ -116,7 +142,9 @@ Upbound registry, and the login is not a robot token. A repository it creates is
 `--public` is passed. It never changes an existing repository.
 
 `--public` ("Create new repositories with public visibility") is accepted by `up test run`,
-`up project push`, `up project run`, `up project simulate` and `up project simulation create`.
+`up project push`, `up project run`, `up project simulate` and `up project simulation create`. On
+up v1.0.0-rc.1 only the first three take it: `up project simulate` has no `--public`, and there is
+no `up project simulation`.
 
 | Repository | Without `--public` | With `--public` |
 |---|---|---|
@@ -159,35 +187,39 @@ kubectl get configuration.pkg.crossplane.io
 kubectl describe configuration.pkg.crossplane.io <name>
 ```
 
-On `--local` the same failure has a cause of its own (the last row): read `docker logs <cluster>-registry` first.
+On local kind the same failure has a cause of its own (the last row): read `docker logs <cluster>-registry` first.
 
-| `describe` (`--local`: `docker logs`) shows | Cause |
+| `describe` (local kind: `docker logs`) shows | Cause |
 |---|---|
 | `cannot unpack package: … 401 Unauthorized … UNAUTHORIZED: authentication required` | private repository, and no pull credential for it on that control plane (common under a disconnected profile: `up profile list`). Retrying changes nothing |
 | `cannot resolve … not found` | pushed to a different repository than the one being installed: reconcile `spec.repository` |
 | provider revision unhealthy | a provider still installing, or a bad version constraint: `kubectl get providers.pkg.crossplane.io` and its revisions |
-| (`--local`) `open /registry-data/.certs/tls.crt: permission denied`, and the registry container has exited | the run was started under `umask 077`: `up` wrote the registry's certificate with that umask and the non-root registry can't read it (*observed* with `up test run --e2e --local`; `up project run --local` uses the same registry, not observed). Re-run under the default umask; protect a credentials file with `chmod 600` instead |
+| (local kind) `open /registry-data/.certs/tls.crt: permission denied`, and the registry container has exited | the run was started under `umask 077`: `up` wrote the registry's certificate with that umask and the non-root registry can't read it (*observed* with `up test run --e2e --local`; `up project run --local` uses the same registry, not observed; up v1.0.0-rc.1 wrote it world-readable under `umask 077`, `up project run --provider kind`). Re-run under the default umask; protect a credentials file with `chmod 600` instead |
 
 The ways out of the first row are the user's choice: pull access on the Space (an existing pull
-secret or `ImageConfig`), a public repository (`--public`, above), or `--local`, which pushes nothing
-and so cannot hit that row — but is not the Space they chose, and has its own cause (the last row).
-`--local` is never a silent fallback.
+secret or `ImageConfig`), a public repository (`--public`, above), or local kind (`--local`, up v1
+`--provider kind`), which pushes nothing and so cannot hit that row — but is not the Space they
+chose, and has its own cause (the last row). Local kind is never a silent fallback.
 
 ## Teardown and leftovers
 
 - **E2E** tears its control plane down after every test that got one, pass or fail, unless
   `spec.skipDelete: true` or `--skip-control-plane-cleanup`. A failure while creating the control
-  plane (on `--local`, once kind has created the cluster), or a panic (an `E2ETest` without
+  plane (on local kind, once kind has created the cluster), or a panic (an `E2ETest` without
   `timeoutSeconds`), skips teardown silently. A local run's cluster, registry container and registry directory stay behind (observed
   with up v0.55.0; e2e-test-configuration's `local.md`, Leaks). kind cleans up after a failure
   inside its own create.
 - **`up project run`** leaves its control plane running. `up project stop` from the project root
   removes it — for a local one, the kind cluster, its registry container and the registry directory.
-  It finds the control plane the same way a run does, so pass `--local` when the context is a Space;
-  it asks for confirmation unless `--force`. It deletes nothing on the control plane first (below).
-- **`kind delete cluster --name up-<project>` leaves `up-<project>-registry` running** (*observed*).
+  It finds the control plane the same way a run does, so pass the run's target: `--local` when the
+  context is a Space, on up v1 the run's `--provider`. It asks for confirmation unless `--force`
+  (without a terminal it fails: `could not open a new TTY`). It deletes nothing on the control plane
+  first (below). On up v1.0.0-rc.1, `up project stop --provider kind --force` removed the cluster,
+  the registry container and its volume, the registry directory and the kubeconfig entry.
+- **`kind delete cluster --name up-<project>` leaves `up-<project>-registry` running** (*observed*,
+  also with up v1.0.0-rc.1, whose `up project run` itself suggests that command to clean up).
   Remove it with `docker rm -f -v up-<project>-registry`, then
-  `rm -rf ${TMPDIR:-/tmp}/up-local-registry/up-<project>`.
+  `rm -rf ${TMPDIR:-/tmp}/up-local-registry/up-<project>` (up v1: `crossplane-local-registry/`).
 
 ### Delete the XRs, and wait, before the control plane
 
@@ -222,8 +254,8 @@ With a kubeconfig for the control plane this run created (local: `kind get kubec
 
    `the server doesn't have a resource type "managed"` means no provider was ever installed, so
    nothing reached the cloud.
-3. **Only then delete the control plane:** `up project stop` (add `--local` when the context is a
-   Space), `up controlplane delete <name>` on a Space, or, for a leaked kind cluster, as
+3. **Only then delete the control plane:** `up project stop` (with the run's target flag, above),
+   `up controlplane delete <name>` on a Space, or, for a leaked kind cluster, as
    e2e-test-configuration's `local.md` (Leaks) says.
 
 **If managed resources remain after the wait, deletion is hanging.** Usually the provider can no

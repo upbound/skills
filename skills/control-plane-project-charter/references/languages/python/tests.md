@@ -14,7 +14,7 @@ Field names, import paths and class names come from `probe_project.py --fields <
 ([`../python.md`](../python.md)). It takes Kinds and prints `forProvider` (an XR's `spec`) one
 level deep and the `*Ref`/`*Selector` names. For the rest (a nested class, a selector's fields,
 `atProvider`), read the module its import line names:
-`.up/python/models/<reversed-group>/<kind, lowercased>/<version>.py`. Passed a class name, the
+`<schemas>/python/models/<reversed-group>/<kind, lowercased>/<version>.py`. Passed a class name, the
 probe answers `NOT FOUND`, which means "not a Kind", not a missing dependency.
 
 ## The coverage shapes in Python

@@ -1,6 +1,6 @@
 ---
 name: verify-configuration
-description: Verify a Crossplane configuration package before committing - build it, run its composition tests and read the render, and optionally orchestrate its E2E tests or run the project on a development control plane ("verify the configuration", "validate the project", "is this ready to commit", "run the tests", "run the project", "deploy it", "spin it up", "try it on a control plane", "up project run", "dev control plane"). Use it instead of running raw `up project run` - on a Space context that run pushes to a private repository the control plane cannot pull, hangs on `Waiting for package to be ready` and dies with `context deadline exceeded`; this skill checks for that first and hands the choice of target back rather than falling back to `--local`. Not for writing tests (author-tests) or running a single E2E test (e2e-test-configuration).
+description: Verify a Crossplane configuration package before committing - build it, run its composition tests and read the render, and optionally orchestrate its E2E tests or run the project on a development control plane ("verify the configuration", "validate the project", "is this ready to commit", "run the tests", "run the project", "deploy it", "spin it up", "try it on a control plane", "up project run", "dev control plane"). Use it instead of running raw `up project run` - on a Space context that run pushes to a private repository the control plane cannot pull, hangs on `Waiting for package to be ready` and dies with `context deadline exceeded`; this skill checks for that first and hands the choice of target back rather than falling back to local kind. Not for writing tests (author-tests) or running a single E2E test (e2e-test-configuration).
 license: Apache-2.0
 references:
   - references/dev-control-plane.md
@@ -32,9 +32,9 @@ summary.
 - **The project has its own gate** — a script or make target that builds and runs the
   tests. Run it instead of the phases it covers, and report its command, exit code and output
   (charter §2: the project's own decisions win; §4).
-- **Upbound Cloud is ruled out** — by the project or the user. Use `--local` throughout and
-  skip the Space checks and the push-target decision. A local run that fits in your shell's
-  timeout runs in the foreground, with no monitoring loop.
+- **Upbound Cloud is ruled out** — by the project or the user. Use `--local` (up v1:
+  `--provider kind`) throughout and skip the Space checks and the push-target decision. A local
+  run that fits in your shell's timeout runs in the foreground, with no monitoring loop.
 
 ## Phase 1: Build
 
@@ -121,17 +121,17 @@ it in the foreground (charter §1: never detach a run yourself). Never end your 
 run in flight: in many agents a session's jobs die with it, leaving the KIND cluster
 `up-<project>` and its registry container running, and no result.
 
-**Tear down with `up project stop`** from the project root, but only after deleting the XRs you
-applied and waiting until `kubectl get managed -A` is empty: `up project stop` deletes the
-control plane with whatever is still on it, and the cloud resources behind it stay. For the
-steps, what to do when deletion hangs, and what a hand-deleted cluster leaves behind, open
+**Tear down with `up project stop`** from the project root, with the run's target flag, but only
+after deleting the XRs you applied and waiting until `kubectl get managed -A` is empty: it
+deletes the control plane with whatever is still on it, and the cloud resources behind it stay.
+For the steps, what to do when deletion hangs, and what a hand-deleted cluster leaves behind, open
 `control-plane-project-charter/references/charter/targets.md#teardown-and-leftovers` now.
 
 ### Never
 
 - Run `up project run` without working through the reference's steps.
-- On a Space the control plane cannot pull from, pick the target yourself: no silent
-  `--local`, and **never `--public` on your own initiative — it permanently publishes the
+- On a Space the control plane cannot pull from, pick the target yourself: no silent local run,
+  and **never `--public` on your own initiative — it permanently publishes the
   user's package.** Put the three options to the user, or report them to your caller and stop.
 - Create a control-plane group, Space or control plane to make a run work (charter §9).
 - Pipe the run into `tail`/`head`: it buffers until exit, so a healthy run looks hung.

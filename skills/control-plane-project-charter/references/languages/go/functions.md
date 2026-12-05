@@ -62,6 +62,11 @@ Leave `DesiredComposed.Ready` unset unless the project says otherwise; a functio
 pipeline marks readiness. Where you set it, it takes `resource.ReadyTrue` (type `resource.Ready`);
 `fnv1.Ready_READY_TRUE` is the response's proto value, which a unit test reads back, and does not compile there.
 
+**On up v1.0.0-rc.1, make two changes** ([`../go.md`](../go.md#imports-and-models)): import
+`dev.crossplane.io/models/…`, and capitalise the group after `APIVersion`
+(`BucketAPIVersionS3AwsMUpboundIoV1Beta1`, `BucketVersioningAPIVersionS3AwsMUpboundIoV1Beta1`). The
+template and the unit tests below then pass `go vet` and `go test` against rc.1's models.
+
 ```go
 package main
 

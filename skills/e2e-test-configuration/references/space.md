@@ -30,7 +30,7 @@ No group in the context, or a group that does not exist: report it, and never cr
 `control-plane-project-charter/references/charter/targets.md`). A one-second check predicts it:
 
 ```bash
-REPO=$(yq -r '.spec.repository // .metadata.name' upbound.yaml | sed 's|.*/||')
+REPO=$(cat upbound.yaml crossplane-project.yaml 2>/dev/null | yq -r '.spec.repository // .metadata.name' | sed 's|.*/||')
 up repository get "$REPO" --format=json 2>/dev/null \
   | python3 -c 'import json,sys; d=json.load(sys.stdin); d=d[0] if isinstance(d,list) else d; print("public =", d.get("public"))' \
   || echo "repository does not exist yet"
@@ -57,12 +57,13 @@ wildcard subject (inference). A static Secret works too. Shapes: author-tests' `
 
 Write the kubeconfig fresh in this run and check it parses, as
 `control-plane-project-charter/references/charter/targets.md` ("`--kubeconfig` is an input") shows: a stale file
-sends the run to local kind. Shell variables do not survive to your next command, so reuse the group and the
-file path as values. Pass `--control-plane-group` explicitly even when the context names the group. The target
-flags for SKILL.md Phase 4's run idiom are then:
+sends the run to local kind (up v1 with `--provider spaces`: fails it). Shell variables do not survive to your
+next command, so reuse the group and the file path as values. Pass `--control-plane-group` explicitly even when
+the context names the group. The target flags for SKILL.md Phase 4's run idiom are then:
 
 ```bash
 up test run "tests/e2etest-<n>" --e2e --control-plane-group="<group>" --kubeconfig "<kubeconfig>"
+# up v1: add --provider spaces, or the run goes to local kind
 # add --public ONLY if the user chose it
 ```
 

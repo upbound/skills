@@ -42,7 +42,7 @@ names:
 | Work | Load | And read |
 |---|---|---|
 | reviewing | no task skill | open [`references/charter/review.md`](references/charter/review.md) now: the review checks are there, not in this file. Then open the language file's failure modes for what changed (Python: `references/languages/python/pitfalls.md`; go-templating: `references/languages/go-templating.md`, "Failure modes") |
-| XRD, `upbound.yaml`, dependencies, examples, ProviderConfig, MRAP | author-configuration-package | an XRD: open [`references/charter/xrd-design.md`](references/charter/xrd-design.md) now, before you write or change it; a ProviderConfig or an MRAP: open `author-configuration-package/references/providerconfig.md` or `mrap.md` beside it now |
+| XRD, the project file, dependencies, examples, ProviderConfig, MRAP | author-configuration-package | an XRD: open [`references/charter/xrd-design.md`](references/charter/xrd-design.md) now, before you write or change it; a ProviderConfig or an MRAP: open `author-configuration-package/references/providerconfig.md` or `mrap.md` beside it now |
 | function code | author-composition | open your language's index in `references/languages/` now (§10: `go.md`, `python.md`, `go-templating.md` …): models, imports, and the files beside it, e.g. `go/functions.md`. Language files live only there, never in a task skill. Code that writes XR status or conditions: open [`references/charter/v2-resources.md`](references/charter/v2-resources.md#what-the-function-returns-for-the-xr) now; that reads connection details: [its section](references/charter/v2-resources.md#connection-details-reach-a-function-only-through-writeconnectionsecrettoref) now |
 | anything under `tests/` | author-tests | open your test language's index now (§10: `references/languages/go.md`, `python.md` …) and its tests file beside it, e.g. `go/tests.md`; an `E2ETest`: open `author-tests/references/e2e.md` now |
 | running E2E tests, re-runs included | e2e-test-configuration | open `e2e-test-configuration/references/local.md` or `space.md` beside it now |
@@ -57,7 +57,10 @@ charter wins**, and the skill has a bug.
 
 **Facts these skills mark as observed or measured with up v0.55.0, or checked against its source,
 were checked.** If `up version --client` (there is no `--version` flag) prints v0.55.0, use them as
-stated: re-probe one only when your own run contradicts it, and report the contradiction.
+stated: re-probe one only when your own run contradicts it, and report the contradiction. Facts
+tagged up v1.0.0-rc.1 were observed with that release candidate of up v1, which builds a
+different project file (§2, [Which project file](#which-project-file-which-cli)); where a step
+differs on up v1, the skills give the v0.55.0 form and then the v1 one.
 
 ---
 
@@ -92,14 +95,14 @@ from a skill's default and why.
 
 | What you need | Where it is |
 |---|---|
-| Project root | `args`, or the nearest ancestor containing `upbound.yaml` |
+| Project root | `args`, or the nearest ancestor containing `upbound.yaml` or `crossplane-project.yaml` (below) |
 | XR kind, group, version, spec schema | `apis/*/definition.yaml` |
 | Existing composition + `functionRef` | `apis/*/composition.yaml` |
-| Available provider families | `upbound.yaml` `spec.dependsOn` |
+| Available provider families | the project file's dependencies: `spec.dependsOn`, or `spec.dependencies` (below) |
 | Example XR shape | the file under `examples/` (what `up example generate` writes: author-configuration-package, Phase 2) |
 | Composition language | `functions/*/` contents — see [`languages/`](references/languages/) |
 | Test language | the `tests/*/` dirs that produce a `CompositionTest` or `E2ETest` — may differ from the composition language; with none yet, §10 picks it |
-| Provider field names, types and constraints | the generated models under `.up/` |
+| Provider field names, types and constraints | the generated models under the schemas directory, `<schemas>` in these skills: `.up/` in an Upbound project, `spec.paths.schemas` in a Crossplane project (below) |
 | Current Space / group / control plane | `up ctx . --short` — how to read it: [`charter/targets.md`](references/charter/targets.md) |
 
 Read the XRD's **defaults** before you design anything against it. `up test run` applies them
@@ -107,13 +110,56 @@ to the XR before the pipeline sees it (§8 has the limits), so a field with a `d
 your function whether the example sets it or not, and a test that asserts only what the example
 mentions is asserting the XRD's defaults back to itself.
 
+### Which project file, which CLI
+
+**The project file says which CLI builds the project.** `upbound.yaml` is an Upbound project,
+built by up v0.x; `crossplane-project.yaml` a Crossplane project, built by up v1. Before a
+project exists, `up version --client` decides: `up project init` on v0.x writes the first, on
+v1 the second. Neither builds the other's: up v1 stops with `this directory contains a legacy
+Upbound project (upbound.yaml)` and names `up project migrate`, and up v0.55.0 with `this is not
+a project directory`. Where a skill names `upbound.yaml` or one of its fields, take the right
+column in a Crossplane project (up v1.0.0-rc.1):
+
+| `upbound.yaml` | `crossplane-project.yaml` |
+|---|---|
+| `apiVersion: meta.dev.upbound.io/v2alpha1` | `apiVersion: dev.crossplane.io/v1alpha1` |
+| `spec.dependsOn` entry: `apiVersion`, `kind`, `package`, `version` | `spec.dependencies` entry `type: xpkg`, the same four keys under `xpkg:` |
+| `spec.apiDependencies` entry `type: k8s`, `k8s: {version: v1.33.0}` | `spec.dependencies` entry, the same shape; `type: crd` for other CRDs (`up dependency add ./<dir>` writes one) |
+| `spec.apiDependencies` entry `type: crossplane` | none: it panics every command (bug 1 below) |
+| `spec.devControlPlane`, `spec.additionalMetadata` | under `spec.extensions`, a `meta.dev.upbound.io/v1alpha1` `ProjectExtensions` object |
+| models under `.up/<language>/models` | `<schemas>/<language>`: Go, KCL and JSON lose the `models/` level, Python keeps it (`<schemas>/python/models`). `spec.paths.schemas` is `schemas/` by default, `.up/` in a migrated project |
+| `metadata.name`; `spec.repository`, `source`, `description`, `license`, `maintainer`, `readme`, `ignore`, `architectures`, `functions` | the same |
+
+**Never migrate a project on your own.** `up project migrate` (up v1) writes
+`crossplane-project.yaml` by this table, deletes `upbound.yaml` (`--keep-old` keeps it,
+`--dry-run` only prints the result), rewrites the model imports and identifiers in function and
+test code, converts embedded Python functions to the SDK layout, and prints what to run next,
+depending on the project (`go mod tidy` in the Go function directories,
+`up dependency update-cache`): run what it prints. Whether and when is the
+user's decision. With an Upbound project and only up v1, stop and report that it needs up v0.x or
+`up project migrate`. Two bugs in v1.0.0-rc.1, each with a workaround:
+
+1. **A `type: crossplane` dependency panics every command** (`panic: no image for tool
+   crossplane in the image catalog`), `up dependency add crossplane:<tag>` included. On up v1
+   never add one: an MRAP is plain YAML and builds and ships without it. Migrate keeps the
+   legacy entry, though its help says it drops it, and panics halfway. Delete the entry from
+   `spec.apiDependencies` before migrating, and migrate completes, Go code included. After a
+   migration that panicked, delete it from `spec.dependencies` by hand (there is no
+   `up dependency remove`) and run `up dependency update-cache`.
+2. **After that panic, Go no longer compiles.** Migrate stopped after rewriting the import
+   paths, before the new capitalisation of the generated constants:
+   `BucketAPIVersions3AwsMUpboundIoV1Beta1` is now `BucketAPIVersionS3AwsMUpboundIoV1Beta1`, and
+   `…APIVersionmetaDevUpboundIo…` is now `…APIVersionMetaDevUpboundIo…`. Fix it with
+   `perl -pi -e 's/(A[Pp][Ii]Version)([a-z])/$1\u$2/g'` (it covers `VPCApiVersionec2…` too) over
+   the Go files in `functions/` and `tests/`, then `go mod tidy`.
+
 ## 3. Develop test-first (RED → GREEN → REFACTOR)
 
 The default flow for composition code, tests and migrations; `author-tests` owns the authoring
 detail.
 
 **Test-first is for behaviour:** the function, the composition, how status is derived.
-Scaffolding, `upbound.yaml` metadata, dependencies, the XRD, an MRAP and the examples are
+Scaffolding, the project file's metadata, dependencies, the XRD, an MRAP and the examples are
 declarative: `up project build`, `author-configuration-package/scripts/check_xrd_schema.py` (in
 that skill's directory, not a project path) and the composition tests that use them check
 those. Write no test program for them, and don't copy a skill's script into the project.
@@ -212,9 +258,9 @@ reference names (author-tests' `e2e.md`), and say so in your report. How a revie
 fields: [`charter/review.md`](references/charter/review.md).
 
 **These rules are for a v2 project.** The XRDs' `apiVersion` says which one you have, not the
-template a project came from: `up project init`'s cloud templates are v1 and its k8s-webapp
-template is v2 (§10). A v1 project keeps its v1 APIs and its Kinds; migrating it is separate
-work (`plan-v2-migration`).
+template a project came from: `up project init`'s cloud templates (up v0.x) are v1 and its
+k8s-webapp template is v2 (§10). A v1 project keeps its v1 APIs and its Kinds; migrating it is
+separate work (`plan-v2-migration`).
 
 ### API groups and versions
 
@@ -293,9 +339,19 @@ with …`), and the CRD's CEL rules, which can require a field the model leaves 
 caches each provider's CRDs at
 `~/.up/cache/xpkg.upbound.io/<org>/<package>@<version>/<plural>.<group>.yaml`, one directory per
 version pulled (take the one the build resolved); `grep -E '^ *(- )?(rule|message): ' <crd>`
-prints every `x-kubernetes-validations` rule (its first line) with its message. Then check the
-cloud API's own rules (name formats, reserved prefixes, create-only fields), and treat *one
-list element → one object* as a decision you justify, not the default.
+prints every `x-kubernetes-validations` rule (its first line) with its message. up v1.0.0-rc.1
+keeps each pulled package as one gzipped manifest stream instead, flat in `~/.up/cache/` from
+`up project build` and `up test run` (their `--cache-dir`), and in
+`$CROSSPLANE_XPKG_CACHE` from `up dependency add`/`update-cache`, by default `crossplane/xpkg/`
+under the user cache directory (`~/Library/Caches` on macOS, `${XDG_CACHE_HOME:-~/.cache}` on
+Linux), so look in both. Each file is named `xpkg-` plus the package
+reference with `.` and `/` as `-`, cut to 50 characters, then
+`-sha256-<first 5 digest characters>.gz`, one file per digest pulled; `gunzip -c <file> | grep …`
+reads its CRDs. `ls -t` orders them by when each was pulled, not by which one the build resolved
+(a reused file keeps its date), so with more than one file for the package read them all and
+report a rule they disagree on. Then check the cloud API's own rules (name formats, reserved
+prefixes, create-only fields), and treat *one list element → one object* as a decision you
+justify, not the default.
 
 State the result in your summary: which Kinds you checked, what the schema required, and
 which API-level rule you could not confirm. "I checked and found nothing" is a valid result.
@@ -370,8 +426,10 @@ you were asked to run — an E2E test, `up project run` — is not a side effect
 to make it work is.
 
 - **Never create a group, Space or control plane to make a command work.**
-- **Never let the context choose the target silently.** Read it with `up ctx . --short`, or
-  pass `--local`; a local KIND result is not a Space result.
+- **Never let the context or a default choose the target silently.** On up v0.55.0 read it with
+  `up ctx . --short`, or pass `--local`; on up v1 pass `--provider kind` or `--provider spaces`,
+  since a run without it goes to `spec.runtime.provider`, else kind, and `--provider kubeconfig`
+  only for a cluster the user named. A local KIND result is not a Space result.
 - **Never pass `--public` on your own initiative.** It publishes the user's package — an
   irreversible disclosure, never a debugging step.
 - **Never pass a `--kubeconfig` you did not write and check in this run.**
@@ -391,7 +449,7 @@ produce a valid result. Starting it anyway spends real time on a failure whose c
 already knew.
 
 **Detail:** [`charter/targets.md`](references/charter/targets.md) — read it before a run on a
-Space, or one without a target flag (a `--local` E2E run reads e2e-test-configuration's
+Space, or one without a target flag (a local kind E2E run reads e2e-test-configuration's
 `local.md` instead) — has which control plane a run lands on, how to read `up ctx`, how the
 group defaults to `default`, why a bad `--kubeconfig` silently goes local, what `--public`
 does and does not change, diagnosing `context deadline exceeded`, and teardown.

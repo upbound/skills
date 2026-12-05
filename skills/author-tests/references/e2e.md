@@ -92,7 +92,7 @@ in `control-plane-project-charter/references/charter/v2-resources.md`. The langu
 | Target | ProviderConfig `credentials` |
 |---|---|
 | Spaces control plane | `source: Upbound` (web identity). The only `up` command that generates it, `up controlplane oidc-auth aws`, requires a Spaces control plane context. Each test gets its own control plane, so the trust policy needs a wildcard subject (inference, untested) |
-| Local control plane (`--local`, kind) | static Secret: `source: Secret` plus `secretRef: {namespace, name, key}`. `secret:` is rejected as `field not declared in schema` |
+| Local control plane (kind: `--local`, up v1 `--provider kind`) | static Secret: `source: Secret` plus `secretRef: {namespace, name, key}`. `secret:` is rejected as `field not declared in schema` |
 
 Other providers use the same structure with their own credential format as the Secret's value. For AWS the
 value is a credentials file's text, never its path, exported whole under a `UP_` name such as
@@ -129,8 +129,9 @@ export UP_AWS_CREDENTIALS="$(printf '[default]\naws_access_key_id = %s\naws_secr
 up test run "tests/e2etest-<n>" --e2e <target flags>
 ```
 
-A `--local` run started under `umask 077`, a common way to protect a credentials file, never gets its package
-ready (e2e-test-configuration's `local.md` reference). If you must write a file, `chmod 600` that file instead.
+A local kind run started under `umask 077`, a common way to protect a credentials file, never gets its package
+ready with up v0.55.0 (e2e-test-configuration's `local.md` reference). If you must write a file, `chmod 600`
+that file instead.
 
 **The program's output carries the credential.** The Secret in `extraResources` holds the variable's value, so
 whatever prints the generated `E2ETest` prints the credential. Check the program with a dummy value (Go
@@ -146,7 +147,9 @@ With `resourcesToItems`, the helper from the composition-test template in
 `control-plane-project-charter/references/languages/go/tests.md`, it compiles and parses
 (`✓ Parsing tests`); its spec mirrors a Go E2ETest that passed on a local control plane
 with up v0.55.0, and its `ClusterProviderConfig` entry is checked by compiling and running the program only.
-Rename the placeholders; keep the shape.
+Rename the placeholders; keep the shape. On up v1.0.0-rc.1 import `dev.crossplane.io/models/…` and write
+`E2ETestAPIVersionMetaDevUpboundIoV1Alpha1` (control-plane-project-charter's `go.md`); so changed, it
+passes `go vet` against rc.1's models.
 
 ```go
 // Package main generates the E2ETest for <Kind>: apply the example XR, wait for Ready, delete everything.

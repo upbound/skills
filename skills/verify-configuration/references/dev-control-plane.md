@@ -12,7 +12,7 @@ a private repository wedges the run are in
 
 ## The steps
 
-**1. Find where the run will land.** The current context decides, not a flag:
+**1. Find where the run will land.** On up v0.55.0 the current context decides, not a flag:
 
 ```bash
 up ctx . --short                                  # never bare `up ctx`: it needs a TTY
@@ -20,12 +20,16 @@ up ctp list >/dev/null 2>&1 && echo "Space reachable"
 ```
 
 Read the result as `control-plane-project-charter/references/charter/targets.md` describes; do
-not guess from the first segment.
+not guess from the first segment. On up v1 the context decides nothing: a run without
+`--provider` goes to the project file's `spec.runtime.provider`, else local kind. Pass
+`--provider kind` or `--provider spaces` on every run, and read the context only for `spaces`.
 
-**2. Not on a Space?** Local KIND is already the default:
+**2. Not on a Space, or local KIND chosen?** Name it anyway:
 
 ```bash
-up project run --timeout=20m     # the --timeout default is 5m, short for a first run
+up project run --local --timeout=20m     # up v1: --provider kind, and --organization <org> when the
+                                         # profile's differs from spec.repository's (charter targets.md)
+                                         # the --timeout default is 5m, short for a first run
 ```
 
 **3. On a Space? Pre-flight before you spend ten minutes:**
@@ -38,16 +42,17 @@ kubectl get imageconfigs.pkg.crossplane.io
 kubectl -n crossplane-system get secrets | grep -i pull
 ```
 
-If the control plane can pull, run it on the Space: that is the environment they chose.
+If the control plane can pull, run it on the Space: that is the environment they chose (up v1:
+with `--provider spaces`).
 
 **4. If the pre-flight says it will wedge, hand the decision back** (SKILL.md Phase 5, Never),
 with what each option costs:
 
 | Option | Command | What it costs them |
 |---|---|---|
-| **A. Cloud control plane, with pull access** | `up project run --timeout=20m`, once the control plane can pull | Nothing, if they can point you at a pull secret or `ImageConfig`: ask where it is rather than assuming. The only option that tests what they connected to |
-| **B. Publish the repository** | `up project run --public --timeout=20m` | **Permanently publishes their package**, and does not change a repository that already exists (`control-plane-project-charter/references/charter/targets.md`). A disclosure decision, never made on their behalf |
-| **C. Local KIND control plane** | `up project run --local --timeout=20m` | Nothing is pushed, so the pull failure cannot occur, and it still creates real cloud resources through their provider credentials. But it is not the Space they pointed you at, and Space-specific behaviour goes uncovered |
+| **A. Cloud control plane, with pull access** | `up project run --timeout=20m` (up v1: `--provider spaces`), once the control plane can pull | Nothing, if they can point you at a pull secret or `ImageConfig`: ask where it is rather than assuming. The only option that tests what they connected to |
+| **B. Publish the repository** | `up project run --public --timeout=20m` (up v1: `--provider spaces`) | **Permanently publishes their package**, and does not change a repository that already exists (`control-plane-project-charter/references/charter/targets.md`). A disclosure decision, never made on their behalf |
+| **C. Local KIND control plane** | `up project run --local --timeout=20m` (up v1: `--provider kind`) | Nothing is pushed, so the pull failure cannot occur, and it still creates real cloud resources through their provider credentials. But it is not the Space they pointed you at, and Space-specific behaviour goes uncovered |
 
 **5. Run it streaming.** Let the output stream, or `tee` it to a file (exit code:
 `${PIPESTATUS[0]}`/`$pipestatus[1]`, charter §4).

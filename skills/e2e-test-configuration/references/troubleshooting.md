@@ -139,7 +139,7 @@ Hand the sub-agent the table below with the brief. Its report decides what happe
 
 | Symptom | Likely cause |
 |---|---|
-| Stuck at `Waiting for package to be ready` | package install failed or a dependency did not resolve; on a Space, often a private repository ([space.md](space.md)); on `--local`, a run under `umask 077` (`docker logs <cluster>-registry`; [local.md](local.md) Preconditions) |
+| Stuck at `Waiting for package to be ready` | package install failed or a dependency did not resolve; on a Space, often a private repository ([space.md](space.md)); on local kind, a run under `umask 077` (up v0.55.0; `docker logs <cluster>-registry`; [local.md](local.md) Preconditions) |
 | Stuck at `Applying Extra Resources` | invalid ProviderConfig, missing Namespace or Secret |
 | `.spec.credentials.secret: field not declared in schema` | ProviderConfig shape: it is `secretRef`, not `secret` (author-tests' `e2e.md` reference) |
 | `InvalidClientTokenId` | credential value malformed, e.g. `session_token` instead of `aws_session_token`: check the Secret's format |
@@ -148,4 +148,5 @@ Hand the sub-agent the table below with the brief. Its report decides what happe
 | `SyntaxError: Expected TOKRbracket …` or `field not found in the input object` | a `defaultConditions` entry is not a condition type: a broken test, not RED |
 | Assert fails on the `Ready` entry (the error line names `type == 'Ready'`) | the resource never became Ready: often a missing composed resource or a selector that matches nothing; rule out credentials first. The `status: {}` in chainsaw's diff is how chainsaw prints the projection, not the resource's status: it appears on a Ready XR too. Read the conditions during the run ([local.md](local.md)) |
 | Function errors | composition code; reproduce with the composition tests |
+| XR `Synced=False`: `does not have a valid function pipeline` (local kind, up v1.0.0-rc.1) | the package was installed under the up profile's organization: pass `--organization` ([local.md](local.md) Preconditions) |
 | Resources `Creating`, no errors | slow cloud API (normal), or an auth problem that has not surfaced yet |

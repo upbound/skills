@@ -45,7 +45,8 @@ detail:
    Pass the language to the generators:
    `up function generate <n> <composition-path> --language go`, then
    `up test generate <n> --language go`. `up project init --scratch` creates neither and ignores
-   `--language`; only a `--template` project takes `--language` and `--test-language` at init,
+   `--language`; only a `--template` project takes `--language` and `--test-language` at init
+   (up v1 has neither flag nor templates),
    and the templates differ in Crossplane generation: check the XRDs' `apiVersion`
    ([`charter/generators.md`](../charter/generators.md)).
 3. Otherwise **YAML** — the fallback for TypeScript functions (the CLI has no TS test
