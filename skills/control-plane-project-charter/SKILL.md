@@ -133,8 +133,9 @@ column in a Crossplane project (up v1.0.0-rc.1):
 **Never migrate a project on your own.** `up project migrate` (up v1) writes
 `crossplane-project.yaml` by this table, deletes `upbound.yaml` (`--keep-old` keeps it,
 `--dry-run` only prints the result), rewrites the model imports and identifiers in function and
-test code, and prints what to run next, depending on the project (`go mod tidy` in the Go
-function directories, `up dependency update-cache`): run what it prints. Whether and when is the
+test code, converts embedded Python functions to the SDK layout, and prints what to run next,
+depending on the project (`go mod tidy` in the Go function directories,
+`up dependency update-cache`): run what it prints. Whether and when is the
 user's decision. With an Upbound project and only up v1, stop and report that it needs up v0.x or
 `up project migrate`. Two bugs in v1.0.0-rc.1, each with a workaround:
 
@@ -341,8 +342,9 @@ version pulled (take the one the build resolved); `grep -E '^ *(- )?(rule|messag
 prints every `x-kubernetes-validations` rule (its first line) with its message. up v1.0.0-rc.1
 keeps each pulled package as one gzipped manifest stream instead, flat in `~/.up/cache/` from
 `up project build` and `up test run` (their `--cache-dir`), and in
-`~/Library/Caches/crossplane/xpkg/` on macOS from `up dependency add`/`update-cache`
-(`$CROSSPLANE_XPKG_CACHE`), so look in both. Each file is named `xpkg-` plus the package
+`$CROSSPLANE_XPKG_CACHE` from `up dependency add`/`update-cache`, by default `crossplane/xpkg/`
+under the user cache directory (`~/Library/Caches` on macOS, `${XDG_CACHE_HOME:-~/.cache}` on
+Linux), so look in both. Each file is named `xpkg-` plus the package
 reference with `.` and `/` as `-`, cut to 50 characters, then
 `-sha256-<first 5 digest characters>.gz`, one file per digest pulled; `gunzip -c <file> | grep …`
 reads its CRDs. `ls -t` orders them by when each was pulled, not by which one the build resolved

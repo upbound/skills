@@ -94,7 +94,10 @@ If an import still shows unresolved, check it with `probe_project.py` rather tha
 
 ## Layout: SDK or embedded
 
-Two layouts are current. Match the one the project uses; never convert one to the other.
+Two layouts are current. Match the one the project uses; never convert one to the other. For
+functions the embedded layout is up v0.x only: up v1.0.0-rc.1 builds only SDK functions (an
+embedded one fails with `no suitable builder found`), and `up project migrate` converts embedded
+functions to the SDK layout. Tests keep the embedded layout on both.
 
 | | SDK | Embedded |
 |---|---|---|
@@ -108,7 +111,7 @@ How `up` picks the builder differs between functions and tests:
 
 | | SDK when |
 |---|---|
-| Function | the directory has both a `pyproject.toml` and a `function/` subdirectory; otherwise a `main.py` at the function root selects the embedded builder. The SDK layout also has `function/main.py`, so only a root `main.py` means embedded |
+| Function | the directory has both a `pyproject.toml` and a `function/` subdirectory; otherwise a `main.py` at the function root selects the embedded builder (up v0.x). The SDK layout also has `function/main.py`, so only a root `main.py` means embedded |
 | Test | the directory has a `pyproject.toml` (checked before `main.py`) |
 
 The test directory decides for tests, so a project can mix SDK functions and embedded tests.
