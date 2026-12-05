@@ -341,12 +341,13 @@ version pulled (take the one the build resolved); `grep -E '^ *(- )?(rule|messag
 prints every `x-kubernetes-validations` rule (its first line) with its message. up v1.0.0-rc.1
 keeps each pulled package as one gzipped manifest stream instead, in
 `~/Library/Caches/crossplane/xpkg/` on macOS (`--cache-dir`, `$CROSSPLANE_XPKG_CACHE`), named
-`xpkg-<host>-<org>-<package>-sha256-<digest>.gz`, the package name cut short, one file per
-digest pulled; `gunzip -c <file> | grep …` reads its CRDs. `ls -t` orders them by when each was
-pulled, not by which one the build resolved (a reused file keeps its date), so with more than one
-file for the package read them all and report a rule they disagree on. Then check the
-cloud API's own rules (name formats, reserved prefixes, create-only fields), and treat *one
-list element → one object* as a decision you justify, not the default.
+`xpkg-` plus the package reference with `.` and `/` as `-`, cut to 50 characters, then
+`-sha256-<first 5 digest characters>.gz`, one file per digest pulled; `gunzip -c <file> | grep …`
+reads its CRDs. `ls -t` orders them by when each was pulled, not by which one the build resolved
+(a reused file keeps its date), so with more than one file for the package read them all and
+report a rule they disagree on. Then check the cloud API's own rules (name formats, reserved
+prefixes, create-only fields), and treat *one list element → one object* as a decision you
+justify, not the default.
 
 State the result in your summary: which Kinds you checked, what the schema required, and
 which API-level rule you could not confirm. "I checked and found nothing" is a valid result.

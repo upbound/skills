@@ -128,7 +128,8 @@ Then edit only the logic files. Two limits:
   copy an existing test directory instead.
 - **The models package must exist before `up function generate`.** The `crossplane-models`
   dependency is written into the new `pyproject.toml` only when the schemas already exist (on
-  up v1.0.0-rc.1 too); `up project build`, `up dependency add` and `up xrd generate` create them.
+  up v1.0.0-rc.1 too); `up project build` and `up dependency add` create them (`up xrd
+  generate` too on up v0.x).
   Otherwise add `"crossplane-models @ file:./../../.up/python"` (`schemas/python`) to
   `dependencies` yourself (the one edit to a generated pyproject you may need), run `up project
   build`, and re-run `setup_venv.py`. A missing line breaks imports; it does not change which
