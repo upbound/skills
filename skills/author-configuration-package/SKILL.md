@@ -92,7 +92,7 @@ wire; the XRD is the one file you write (Phase 3).
 | `up example generate [<xrd>]` | wizard or flags → `examples/<kind-lowercase>/<name>.yaml`. Given an XRD: always `<kind-lowercase>.yaml`, named `<kind-lowercase>` (in `default` for a Namespaced XRD) with placeholder values, whatever `--name`/`--namespace` say. `--path` is relative to `examples/` (up v0.55.0). Find the file; don't assume `example.yaml` |
 | `up xrd generate <example.yaml>` | an example XR → an inferred `apis/<plural>/definition.yaml` + language models (up v0.x; up v1.0.0-rc.1 writes the XRD only). Not for the XRD you ship (Phase 3) |
 | `up composition generate <xrd\|xr>` | XRD or XR → `apis/<plural>/composition.yaml`, and adds the required function packages as dependencies |
-| `up function generate <name> [<pipeline-path>] --language <lang>` | → `functions/<name>/…`, and wires it into that composition's pipeline as its first step. On an existing `functions/<name>` it exits 1 (up v0.x after an overwrite prompt it cancels without a TTY): wire the step by hand (`control-plane-project-charter/references/charter/generators.md`) |
+| `up function generate <name> [<pipeline-path>] --language <lang>` | → `functions/<name>/…`, and wires it into that composition's pipeline as its first step. On an existing `functions/<name>` it exits 1 (up v0.x: after an overwrite prompt, which it cancels without a TTY): wire the step by hand (`control-plane-project-charter/references/charter/generators.md`) |
 | `up test generate <name> --language <lang> [--e2e]` | → `tests/test-<name>/…` (or `tests/e2etest-<name>/…`) |
 
 The generators disagree on pluralization — `examples/storagebucket/` vs

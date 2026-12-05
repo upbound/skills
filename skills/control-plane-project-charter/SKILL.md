@@ -339,9 +339,11 @@ caches each provider's CRDs at
 `~/.up/cache/xpkg.upbound.io/<org>/<package>@<version>/<plural>.<group>.yaml`, one directory per
 version pulled (take the one the build resolved); `grep -E '^ *(- )?(rule|message): ' <crd>`
 prints every `x-kubernetes-validations` rule (its first line) with its message. up v1.0.0-rc.1
-keeps each pulled package as one gzipped manifest stream instead, in
-`~/Library/Caches/crossplane/xpkg/` on macOS (`--cache-dir`, `$CROSSPLANE_XPKG_CACHE`), named
-`xpkg-` plus the package reference with `.` and `/` as `-`, cut to 50 characters, then
+keeps each pulled package as one gzipped manifest stream instead, flat in `~/.up/cache/` from
+`up project build` and `up test run` (their `--cache-dir`), and in
+`~/Library/Caches/crossplane/xpkg/` on macOS from `up dependency add`/`update-cache`
+(`$CROSSPLANE_XPKG_CACHE`), so look in both. Each file is named `xpkg-` plus the package
+reference with `.` and `/` as `-`, cut to 50 characters, then
 `-sha256-<first 5 digest characters>.gz`, one file per digest pulled; `gunzip -c <file> | grep …`
 reads its CRDs. `ls -t` orders them by when each was pulled, not by which one the build resolved
 (a reused file keeps its date), so with more than one file for the package read them all and

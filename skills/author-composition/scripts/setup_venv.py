@@ -20,8 +20,8 @@ Three rules decide the whole design, all verified rather than assumed:
    in a new Crossplane project) as an ordinary dependency, so installing one of them copies
    the models into site-packages and silently replaces an editable install. Installed
    editable and last, pip writes a plain .pth pointing at that directory, so `up project
-   build` regenerating the models — new provider,
-   new Kind, changed field — is picked up with no reinstall at all.
+   build` regenerating the models — new provider, new Kind, changed field — is picked up
+   with no reinstall at all.
 
 3. **Create the venv on an interpreter the project's own pins accept.** Every generated
    `pyproject.toml` — the models package included — declares
