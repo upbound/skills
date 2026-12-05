@@ -129,8 +129,9 @@ leftover too ([§9](../../SKILL.md#9-never-create-infrastructure-as-a-side-effec
 `up project run` also **rewrites** the kubeconfig's current context (the `--kubeconfig` file, if
 given) to the dev control plane it created, unless `--no-update-kubeconfig`. After a failed run it
 can point at a different control plane than the one you are diagnosing (*observed*): run `up ctx .`
-before believing `kubectl`. On up v1.0.0-rc.1, `--provider kind` switched the context even with
-`--no-update-kubeconfig`, and `up project stop` then left the kubeconfig with no current context.
+before believing `kubectl`. On up v1.0.0-rc.1, `--provider kind` switched the context of
+`~/.kube/config` even with `--no-update-kubeconfig`, `--kubeconfig <file>` or `$KUBECONFIG`, and
+`up project stop` then left it with no current context.
 
 ## Repository visibility and `--public`
 

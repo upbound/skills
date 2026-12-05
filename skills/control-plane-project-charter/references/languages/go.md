@@ -13,7 +13,7 @@ language new tests use: [charter §10](../../SKILL.md#10-language-dispatch). go-
 |---|---|
 | Scaffold a function | `up function generate <n> <composition-path> --language go` — then read [`go/functions.md`](go/functions.md): the generated `fn_test.go` tests nothing, and the generated condition targets a claim |
 | Scaffold a test | `up test generate <n> --language go` (add `--e2e`) — then read [`go/tests.md`](go/tests.md) |
-| Models | written by `up project build`: `.up/go/models`, or `<schemas>/go` in a Crossplane project (up v1.0.0-rc.1; charter §2). `<models>` below is that directory, the one the `replace` in your `go.mod` names. They are gitignored, so on a fresh clone run `up project build` |
+| Models | written by `up project build`: `.up/go/models`, or `<schemas>/go` in a Crossplane project (up v1.0.0-rc.1; charter §2). `<models>` below is that directory, the one the `replace` in your `go.mod` names. They are never committed, so on a fresh clone run `up project build` |
 | Fast tier | `go test ./...` in `functions/<n>/` — calls `RunFunction` directly, about a second, no project build |
 | Run a test | `up test run tests/test-<n>` runs `go run .` with the test dir as CWD; the program must print `items: [<CompositionTest>…]` |
 | Compile | `go vet ./...` or `go build -o /dev/null ./...` — plain `go build ./...` in a single-package module (every generated function and test) writes the executable into that directory (`tests/<t>/<t>` too), and it ends up committed |

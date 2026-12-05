@@ -133,10 +133,10 @@ column in a Crossplane project (up v1.0.0-rc.1):
 **Never migrate a project on your own.** `up project migrate` (up v1) writes
 `crossplane-project.yaml` by this table, deletes `upbound.yaml` (`--keep-old` keeps it,
 `--dry-run` only prints the result), rewrites the model imports and identifiers in function and
-test code, and prints what to run next: `up dependency update-cache`, then `go mod tidy` in each
-Go function directory. Whether and when is the user's decision. With an Upbound project and only
-up v1, stop and report that it needs up v0.x or `up project migrate`. Two bugs in v1.0.0-rc.1,
-each with a workaround:
+test code, and prints what to run next, depending on the project (`go mod tidy` in the Go
+function directories, `up dependency update-cache`): run what it prints. Whether and when is the
+user's decision. With an Upbound project and only up v1, stop and report that it needs up v0.x or
+`up project migrate`. Two bugs in v1.0.0-rc.1, each with a workaround:
 
 1. **A `type: crossplane` dependency panics every command** (`panic: no image for tool
    crossplane in the image catalog`), `up dependency add crossplane:<tag>` included. On up v1
@@ -341,9 +341,10 @@ version pulled (take the one the build resolved); `grep -E '^ *(- )?(rule|messag
 prints every `x-kubernetes-validations` rule (its first line) with its message. up v1.0.0-rc.1
 keeps each pulled package as one gzipped manifest stream instead, in
 `~/Library/Caches/crossplane/xpkg/` on macOS (`--cache-dir`, `$CROSSPLANE_XPKG_CACHE`), named
-`xpkg-<host>-<org>-<package>-sha256-<digest>.gz`, the package name cut short: the newest file
-for the package (`ls -t`) is the one the last build resolved, and `gunzip -c <file> | grep …`
-reads its CRDs. Then check the
+`xpkg-<host>-<org>-<package>-sha256-<digest>.gz`, the package name cut short, one file per
+digest pulled; `gunzip -c <file> | grep …` reads its CRDs. `ls -t` orders them by when each was
+pulled, not by which one the build resolved (a reused file keeps its date), so with more than one
+file for the package read them all and report a rule they disagree on. Then check the
 cloud API's own rules (name formats, reserved prefixes, create-only fields), and treat *one
 list element → one object* as a decision you justify, not the default.
 

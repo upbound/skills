@@ -97,7 +97,7 @@ Scaffold the composition with `up composition generate`, which does not wire in 
 
 | What you need | How to get it — no question required |
 |---|---|
-| **Models missing** (fresh clone, or only your XR's model missing) | The models directory is gitignored (`.up/`, or `<schemas>/`: charter §2). Run `up project build`. It resolves and caches the dependencies itself and writes every model, your XR's included (observed with up v0.55.0, with an empty `--cache-dir` and no `.up/`; up v1.0.0-rc.1 rewrote a deleted `schemas/` the same way). `up dep update-cache` refreshes only the dependency models |
+| **Models missing** (fresh clone, or only your XR's model missing) | The models directory (`.up/`, or `<schemas>/`: charter §2) is never committed. Run `up project build`. It resolves and caches the dependencies itself and writes every model, your XR's included (observed with up v0.55.0, with an empty `--cache-dir` and no `.up/`; up v1.0.0-rc.1 rewrote a deleted `schemas/` the same way). `up dep update-cache` refreshes only the dependency models |
 | Function layout, import line, class names, field names and types | the generated models, where and how the language file says (Go: `control-plane-project-charter/references/languages/go.md`, "Imports and models") |
 
 **Python:** before Phase 3, run what

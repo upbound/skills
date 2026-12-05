@@ -304,7 +304,8 @@ package name.
   after a build or a test run, but before attributing that diff to the CLI, confirm it is
   formatting only: no dependency or version constraint changed, other than the legacy-entry
   rewrite above (the same package and constraint, in the new shape). up v1.0.0-rc.1 rewrites
-  `crossplane-project.yaml`, and strips its comments, only on `up dependency add`; `up project
+  `crossplane-project.yaml`, and strips its comments, only when a command adds a dependency:
+  `up dependency add`, and `up composition generate` adding auto-ready (Phase 5); `up project
   build`, `up test generate` and `up test run` leave it as it is.
 - **External pipeline functions must be declared dependencies.** Embedded functions (built from
   `functions/`) are wired automatically. An external `functionRef` (its dependency's

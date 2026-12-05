@@ -60,7 +60,8 @@ code out of the tree you are testing.
 Don't revert by editing back: `up test run`, like `up project build`,
 `up test generate` and `up dep add`, rewrites `upbound.yaml` whenever it has a dependency and
 drops its comments (author-configuration-package, Phase 4), so a mutation commented out there
-cannot be found again. On up v1 only `up dependency add` rewrites `crossplane-project.yaml`.
+cannot be found again. On up v1 only a command that adds a dependency (`up dependency add`,
+`up composition generate`) rewrites `crossplane-project.yaml`.
 
 **The mutation is the regression the test exists to catch**, never an edit of the expected
 value, which turns any test red. Report it and the tests it turned red. A mutation that leaves
