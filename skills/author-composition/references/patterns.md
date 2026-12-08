@@ -15,6 +15,7 @@ TypeScript: their one file). This file says what a pattern means; those say how 
 - [Pattern: list fields — one resource per element is a decision](#pattern-list-fields--one-resource-per-element-is-a-decision)
 - [Namespaces, connection details, ProviderConfig readiness](#namespaces-connection-details-providerconfig-readiness)
 - [Pattern: flexible maps](#pattern-flexible-maps)
+- [Pattern: compose local objects, wrap only remote ones](#pattern-compose-local-objects-wrap-only-remote-ones)
 - [Pattern: merging](#pattern-merging)
 - [Naming](#naming)
 - [A green test with a misbehaving resource](#a-green-test-with-a-misbehaving-resource)
