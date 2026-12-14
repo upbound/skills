@@ -70,7 +70,7 @@ you write or change a line, even in a project that already has code (Go: `go.md`
 `go/functions.md`; Python: `python.md`, `python/patterns.md`; KCL: `kcl.md`, `kcl/patterns.md`;
 go-templating and TypeScript: their one file, `go-templating.md` or `typescript.md`): its layout,
 imports and bootstrap are wrong by default if you guess. No functions yet: take it
-from `upbound.yaml`, else an existing function, else as
+from the project file, else an existing function, else as
 `control-plane-project-charter/references/languages/README.md` says (and when to add a step in
 another language).
 
@@ -97,7 +97,7 @@ Scaffold the composition with `up composition generate`, which does not wire in 
 
 | What you need | How to get it — no question required |
 |---|---|
-| **Models missing** (fresh clone, or only your XR's model missing) | `.up/` is gitignored. Run `up project build`. It resolves and caches the dependencies itself and writes every model, your XR's included (observed with up v0.55.0, with an empty `--cache-dir` and no `.up/`). `up dep update-cache` refreshes only the dependency models |
+| **Models missing** (fresh clone, or only your XR's model missing) | The models directory (`.up/`, or `<schemas>/`: charter §2) is never committed. Run `up project build`. It resolves and caches the dependencies itself and writes every model, your XR's included (observed with up v0.55.0, with an empty `--cache-dir` and no `.up/`; up v1.0.0-rc.1 rewrote a deleted `schemas/` the same way). `up dep update-cache` refreshes only the dependency models |
 | Function layout, import line, class names, field names and types | the generated models, where and how the language file says (Go: `control-plane-project-charter/references/languages/go.md`, "Imports and models") |
 
 **Python:** before Phase 3, run what

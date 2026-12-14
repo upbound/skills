@@ -74,7 +74,8 @@ elif "mysql" in req.observed.resources:
 
 `connection_details` values are bytes: `.decode()` them for `stringData`, or base64-encode them
 for `data`. The `k8s` core models (`models.io.k8s.api.core`) exist only with the `k8s` API
-dependency in `upbound.yaml`, then `up project build`:
+dependency in `upbound.yaml`, then `up project build` (`crossplane-project.yaml`: the same entry
+under `spec.dependencies`, which `up dependency add k8s:v1.33.0` writes; up v1.0.0-rc.1):
 
 ```yaml
 spec:

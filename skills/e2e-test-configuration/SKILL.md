@@ -1,6 +1,6 @@
 ---
 name: e2e-test-configuration
-description: Run Crossplane E2E tests (`up test run --e2e`) for a control-plane project, locally on kind (`--local`) or on an Upbound Space (Upbound Cloud). Use when asked to run or re-run, execute or debug E2E tests or an E2ETest, to check a configuration against a real cloud, or when an E2E run hangs, times out or fails. Covers preconditions (build, composition tests, credentials), choosing and stating the target, a run whose log keeps its exit code and duration, stuck detection from the test's timeoutSeconds, failure analysis, cleanup checks and an evidence-based report. Load it before any `up test run --e2e`, a re-run included, instead of running it raw. Not for writing or changing an E2ETest (fields, defaultConditions, credentials) - use author-tests.
+description: Run Crossplane E2E tests (`up test run --e2e`) for a control-plane project, locally on kind (`--local`, up v1 `--provider kind`) or on an Upbound Space (Upbound Cloud). Use when asked to run or re-run, execute or debug E2E tests or an E2ETest, to check a configuration against a real cloud, or when an E2E run hangs, times out or fails. Covers preconditions (build, composition tests, credentials), choosing and stating the target, a run whose log keeps its exit code and duration, stuck detection from the test's timeoutSeconds, failure analysis, cleanup checks and an evidence-based report. Load it before any `up test run --e2e`, a re-run included, instead of running it raw. Not for writing or changing an E2ETest (fields, defaultConditions, credentials) - use author-tests.
 license: Apache-2.0
 references:
   - references/local.md
@@ -35,15 +35,17 @@ you run anything**:
 
 | Target | Target flags | Read first | Test credentials |
 |---|---|---|---|
-| Local kind control plane | `--local` | [local.md](references/local.md) | static Secret (`source: Secret`) |
-| Upbound Space / Upbound Cloud | `--control-plane-group=<group> --kubeconfig <file>` | [space.md](references/space.md) | web identity (`source: Upbound`) or static Secret |
+| Local kind control plane | `--local`; up v1: `--provider kind` | [local.md](references/local.md) | static Secret (`source: Secret`) |
+| Upbound Space / Upbound Cloud | `--control-plane-group=<group> --kubeconfig <file>`; up v1: `--provider spaces` too | [space.md](references/space.md) | web identity (`source: Upbound`) or static Secret |
 
 - **Nothing names a target:** interactive, ask; unattended, stop and report that the target is unspecified.
   Do not pick one.
 - **A test that can only pass on one target decides.** A ProviderConfig with `source: Upbound` works only on
   a Space. Report the mismatch rather than running it elsewhere.
-- **Always pass the target flags.** Without them the current context silently decides where the run lands
-  (`control-plane-project-charter/references/charter/targets.md`).
+- **Always pass the target flags.** Without them, on up v0.55.0 the current context silently decides where
+  the run lands; on up v1 the project file's `spec.runtime.provider` does, else kind, whatever the context
+  says (`control-plane-project-charter/references/charter/targets.md`). Never pass `--provider kubeconfig`
+  or `--use-current-context` unless the user named that cluster: they install into it.
 - **State the target in one line before the run** ("running e2e on local kind" or "running e2e on Space
   `<space>/<group>`"), and check it against the run's first progress line (Phase 4).
 
@@ -84,9 +86,10 @@ at the first failure:
    control plane and real resources exist.
 4. **The target's own preconditions:** [local.md](references/local.md) (Docker) or
    [space.md](references/space.md) (context, group, repository visibility). Local: run under the default
-   umask (`022`), never `umask 077`; under `077` the package is never ready and the run ends in
+   umask (`022`), never `umask 077`; under `077` the package is never ready (up v0.55.0) and the run ends in
    `context deadline exceeded` ([local.md](references/local.md#preconditions) has why and the symptom).
-5. **No leftover control plane for a test to run:** `up` would reuse it and delete it at teardown.
+5. **No leftover control plane for a test to run:** `up` would reuse it and delete it at teardown
+   (observed with up v0.55.0 and v1.0.0-rc.1).
    Local: no `kind get clusters` entry starting `<project>-uptest-` (up shortens long names, so
    match the prefix, as [local.md](references/local.md#preconditions) says). Space: none named
    `<project>-uptest-<test>` in `up ctp list --group=<group>`. Report one instead.
@@ -112,7 +115,8 @@ grep -rnwiE 'timeoutseconds|setuptimeoutseconds|cleanuptimeoutseconds|skipdelete
   Typical durations differ by target: see its reference.
 - **`skipDelete: true`** leaves the control plane and the cloud resources running. Say so before you run.
 - **Stuck threshold: `min(15 min, timeoutSeconds / 3)` with no new log output, counted from the line that
-  ends control-plane creation** (on kind, `✓ Creating local development control plane`). Before it, setup is
+  ends control-plane creation** (on kind, `✓ Creating local development control plane`; up v1.0.0-rc.1 prints
+  none: `✓ Loading packages into control plane`). Before it, setup is
   bounded by `setupTimeoutSeconds` and prints nothing. A fixed 15 minutes never fires on a 300 s test, which
   fails at 5 minutes. Crossing it starts an investigation (Phase 5); it is not a verdict.
 
@@ -157,12 +161,13 @@ One idiom on both targets; only the target flags differ:
 **Then check the target the run used.** The first progress line names it:
 
 ```bash
-grep -m1 -E 'Creating (local )?development control plane' /tmp/e2e-<n>.log
+grep -m1 -E 'Creating (local )?development control plane|Loading packages into control plane' /tmp/e2e-<n>.log
 ```
 
 ```text
 Creating local development control plane...          <- local kind
 Creating development control plane in Spaces         <- Space
+Loading packages into control plane...               <- local kind, up v1.0.0-rc.1 (no creation line)
 ```
 
 If it contradicts the target you stated, **the result is void**, even with `EXIT=0`: report the mismatch, not

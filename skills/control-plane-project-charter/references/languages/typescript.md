@@ -36,7 +36,7 @@
 | Compile | `npm ci && npm run build` in the function directory |
 | Type-check only | `npx tsc --noEmit` |
 | Fast tier | `npm test`, if the project carries the template's jest setup; otherwise call `RunFunction` from a small `node` script on `dist/` |
-| Field names and shapes | `.up/json/models/io-upbound-m-<provider>-<service>-<version>-<Kind>.schema.json`, or the Go and Python models beside it |
+| Field names and shapes | `.up/json/models/io-upbound-m-<provider>-<service>-<version>-<Kind>.schema.json` (`<schemas>/json/` in a Crossplane project: charter §2), or the Go and Python models beside it |
 | Tests | `up test generate <n> --language yaml` |
 
 ## Layout
@@ -144,7 +144,7 @@ What is TypeScript-specific here:
   string, and fails on a control plane, where no such kind exists.
 - **Field shapes are not checked either.** `versioningConfiguration` is a list in the old
   cluster-scoped `s3.aws.upbound.io/v1beta1` and an object in `s3.aws.m.upbound.io/v1beta1`.
-  Read each shape from `.up/json/models` before writing it; a test written from the same wrong
+  Read each shape from the JSON models before writing it; a test written from the same wrong
   assumption passes.
 - **Wrap each composed resource with `fromObject`.** The SDK's `Resource` type also requires
   `connectionDetails` and `ready`, so a bare `{ resource: {…} }` does not type-check under
@@ -260,7 +260,8 @@ Trimmed from `function-template-typescript`, which adds jest, eslint and prettie
 ## Build and test
 
 `up` v0.55.0 can package a function it does not build: an entry in `upbound.yaml`
-`spec.functions` with `source: Tarball` points at one OCI image tarball per architecture, named
+`spec.functions` (the same fields in `crossplane-project.yaml`, up v1.0.0-rc.1) with
+`source: Tarball` points at one OCI image tarball per architecture, named
 `<pathPrefix>-<arch>.tar` (or `.tar.gz`) relative to the project root. The function's package
 repository is `<project-repository>_<name>`, the same as a `Directory` function of that name, so
 the composition's `functionRef` does not change.
@@ -273,7 +274,7 @@ the composition's `functionRef` does not change.
 - The image must report the architecture its file name claims, or the build fails.
 
 ```yaml
-# upbound.yaml
+# upbound.yaml, or crossplane-project.yaml
 spec:
   architectures: [amd64, arm64]
   functions:

@@ -52,9 +52,9 @@ In the embedded layout the paths are identical with the `.model.` prefix:
 provider model sits in `io/upbound/m/<provider>/…`; the non-`.m.` twin in
 `io/upbound/<provider>/…` is the cluster-scoped API, for v1 projects only.
 
-Without the script:
+Without the script (`<schemas>` is `.up`, or `schemas` in a new Crossplane project: charter §2):
 
 ```bash
-find .up/python/models -type d -name storagebucket         # -> com/example/platform/storagebucket
-grep '^class ' .up/python/models/com/example/platform/storagebucket/v1alpha1.py
+find <schemas>/python/models -type d -name storagebucket    # -> com/example/platform/storagebucket
+grep '^class ' <schemas>/python/models/com/example/platform/storagebucket/v1alpha1.py
 ```

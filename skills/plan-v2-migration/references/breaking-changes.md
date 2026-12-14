@@ -62,7 +62,9 @@ spec:
     type: k8s
 ```
 
-Then `up dep update-cache` and `up project build` regenerate the models.
+Then `up dep update-cache` and `up project build` regenerate the models. A
+`crossplane-project.yaml` (up v1) has no v1 form to change, and takes the Kubernetes entry under
+`spec.dependencies` (`up dependency add k8s:v1.33.0`; `control-plane-project-charter` §2).
 
 ## XRD
 
@@ -141,7 +143,7 @@ Managed resources move to the `.m.` groups (`.m.` = modern; `control-plane-proje
 |---|---|
 | KCL | `models.io.upbound.aws.ec2.v1beta1` → `models.io.upbound.awsm.ec2.v1beta1` — KCL only: the `m` joins the cloud segment (`azurem`, `gcpm` likewise) |
 | Python | `models.io.upbound.aws.ec2.vpc` → `models.io.upbound.m.aws.ec2.vpc` |
-| Go | `dev.upbound.io/models/io/upbound/aws/ec2/v1beta1` → `dev.upbound.io/models/io/upbound/m/aws/ec2/v1beta1` |
+| Go | `dev.upbound.io/models/io/upbound/aws/ec2/v1beta1` → `dev.upbound.io/models/io/upbound/m/aws/ec2/v1beta1` (`dev.crossplane.io/models` on up v1) |
 | go-templating, YAML | the `apiVersion` string itself |
 
 ## deletionPolicy

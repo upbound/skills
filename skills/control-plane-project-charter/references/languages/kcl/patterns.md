@@ -166,5 +166,6 @@ status branch only with `spec.observedResources`
 only as [`charter/v2-resources.md`](../../charter/v2-resources.md) says; assert
 `writeConnectionSecretToRef` on the `db-instance` either way.
 Importing `corev1` needs the Kubernetes API models: an `apiDependencies` entry in
-`upbound.yaml` for `k8s`, then `up project build`.
+`upbound.yaml` for `k8s` (`crossplane-project.yaml`: a `spec.dependencies` entry,
+`up dependency add k8s:<version>`; up v1.0.0-rc.1), then `up project build`.
 

@@ -4,8 +4,9 @@ The skill's Phase 8 states the rule.
 
 ---
 
-A `--scratch` project has no `examples/providerconfig.yaml`; only the *language templates* ship
-one. So a scratch project builds, its tests pass, it installs on a control plane — and every
+A `--scratch` project has no `examples/providerconfig.yaml`, nor does one from up v1's
+`up project init`; only the *language templates* ship one. So a scratch project builds, its
+tests pass, it installs on a control plane — and every
 managed resource it composes sits unauthenticated, because Crossplane v2 defaults an omitted
 `providerConfigRef` to `{kind: ClusterProviderConfig, name: default}` and nothing in the project
 creates that object. Nothing in the workflow prompts for it, and no check verifies that the
@@ -39,7 +40,8 @@ Two things to confirm rather than guess:
 - **The apiVersion is the family group** (`aws.m.upbound.io/v1beta1`), not a service group —
   a different group shape from every other resource in the family. Confirm it from the
   generated tree, where the path is the reversed group: Go
-  `.up/go/models/io/upbound/m/aws/v1beta1/clusterproviderconfig.go`; Python
+  `.up/go/models/io/upbound/m/aws/v1beta1/clusterproviderconfig.go` (`<schemas>/go/…` in a Crossplane
+  project: charter §2); Python
   `python3 <author-composition>/scripts/probe_project.py --project <root> ClusterProviderConfig`
   → `models.io.upbound.m.aws.clusterproviderconfig` = `aws.m.upbound.io` (a `grep` for
   `Literal` in that module shows the credential `source` values, not the apiVersion).

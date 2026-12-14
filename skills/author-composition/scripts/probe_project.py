@@ -8,7 +8,7 @@ Usage:
     python3 probe_project.py --project ~/src/my-proj Bucket    # from anywhere
 
 Without --project, the project root is found by walking up from the current directory
-looking for upbound.yaml.
+looking for crossplane-project.yaml (up v1) or upbound.yaml (up v0.x).
 """
 
 from __future__ import annotations
@@ -27,9 +27,20 @@ def is_up_meta(dotted: str) -> bool:
 
 def find_root(start: Path) -> Path | None:
     for d in [start, *start.parents]:
-        if (d / "upbound.yaml").is_file():
+        if (d / "crossplane-project.yaml").is_file() or (d / "upbound.yaml").is_file():
             return d
     return None
+
+
+def schemas_dir(root: Path) -> Path:
+    """Where up writes the models: `.up` for upbound.yaml; for crossplane-project.yaml its
+    spec.paths.schemas, `schemas` by default and `.up` after `up project migrate`."""
+    project = root / "crossplane-project.yaml"
+    if not project.is_file():
+        return root / ".up"
+    m = re.search(r"^( +)paths:[ \t]*\n(?:\1 .*\n)*?\1 +schemas:[ \t]*['\"]?([^'\"\s#]+)",
+                  project.read_text(), re.M)
+    return root / (m.group(2) if m else "schemas")
 
 
 def layout_of(d: Path) -> str:
@@ -247,7 +258,7 @@ def main() -> int:
         return 10  # validation failure
     root = find_root(start)
     if root is None:
-        print(f"ERROR: no upbound.yaml found in {start} or any parent. "
+        print(f"ERROR: no crossplane-project.yaml or upbound.yaml in {start} or any parent. "
               f"Pass --project <project-root>.", file=sys.stderr)
         return 2  # not found
     os.chdir(root)
@@ -261,12 +272,12 @@ def main() -> int:
         "unknown": "  <- no XRD found under apis/",
     }[generation])
 
-    models = root / ".up" / "python" / "models"
+    models = schemas_dir(root) / "python" / "models"
     models_missing = not models.is_dir()
     print("models:        " + (
-        "MISSING .up/python/models -> run `up project build` (.up/ is gitignored "
-        "and starts empty on a fresh checkout; the build fetches the dependencies "
-        "itself; models are generated, never hand-written)"
+        f"MISSING {models.relative_to(root)} -> run `up project build` (the models are "
+        "never committed, so they start empty on a fresh checkout; the build fetches the "
+        "dependencies itself; models are generated, never hand-written)"
         if models_missing else str(models.relative_to(root))))
 
     for kind_dir, label in (("functions", "function"), ("tests", "test")):
@@ -316,8 +327,11 @@ def main() -> int:
                 print(f"{kind}: NOT FOUND in the model tree, and no XRD in apis/ defines "
                       f"it. If it belongs to a provider, add it (`up dep add <xpkg ref>` "
                       f"then `up project build`). A Crossplane type such as ManagedResourceActivationPolicy "
-                      f"comes from `up dep add --api crossplane:<tag>` instead: read "
-                      f"author-configuration-package's mrap.md reference first. If it is meant "
+                      + ("has no model on up v1, where a `crossplane` dependency panics every "
+                         "command: write it as plain YAML. Read "
+                         if (root / "crossplane-project.yaml").is_file() else
+                         "comes from `up dep add --api crossplane:<tag>` instead: read ")
+                      + f"author-configuration-package's mrap.md reference first. If it is meant "
                       f"to be this project's own XR, its XRD is missing.")
             exit_code = 2  # requested Kind not found
             continue

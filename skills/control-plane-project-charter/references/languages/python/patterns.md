@@ -177,7 +177,7 @@ request's tag, desired state and context into `rsp`. The test is in
 ## An optional XRD object is a `dict` when absent and a model when present
 
 **Check the generated declaration first; this applies to one case only.** The model is in
-`.up/python/models/<reversed-group>/<kind>/<version>.py` (`probe_project.py --fields` shows an
+`<schemas>/python/models/<reversed-group>/<kind>/<version>.py` (`probe_project.py --fields` shows an
 XR's spec one level deep).
 
 | Generated declaration | What you get | How to read it |
