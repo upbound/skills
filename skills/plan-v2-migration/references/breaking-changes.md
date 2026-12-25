@@ -25,7 +25,7 @@ composed resource are `control-plane-project-charter` §5; this file maps v1 ont
 
 | Area | v1 | v2 | Section |
 |---|---|---|---|
-| `upbound.yaml` | `meta.dev.upbound.io/v1alpha1` | `meta.dev.upbound.io/v2alpha1` | [Project file](#project-file) |
+| `upbound.yaml` | `meta.dev.upbound.io/v1alpha1` | `meta.dev.upbound.io/v2alpha1`; `spec.crossplane.version`, if set, must exclude v1 | [Project file](#project-file) |
 | XRD `apiVersion` | `apiextensions.crossplane.io/v1` | `apiextensions.crossplane.io/v2` | [XRD](#xrd) |
 | XRD `spec.scope` | absent (= `LegacyCluster`) | `Namespaced` | [XRD](#xrd) |
 | `claimNames`, `connectionSecretKeys`, `defaultCompositeDeletePolicy` | allowed | removed | [XRD](#xrd) |
@@ -48,6 +48,19 @@ Rolling out to a control plane where the v1 API is installed is a separate probl
 apiVersion: meta.dev.upbound.io/v2alpha1   # was v1alpha1
 kind: Project
 ```
+
+`spec.crossplane.version` is a semver range of the Crossplane versions the package supports; a
+control plane outside the range doesn't install the package. The field is optional: without it,
+`up project build` writes a default into the package. For a `v2alpha1` project that is
+`>=v2.0.0-rc.0`, which excludes v1; for `v1alpha1` it is `>=v1.19.0 || >=v2.0.0-rc.0`. A value in
+the project file replaces the default, and `up project upgrade` doesn't change it: if the project
+has one that admits v1 (such as `>=v1.17.0`), remove it or set `'>=v2.0.0-0'`.
+
+Give every bound of a range you write a pre-release part such as `-0` (`>=v2.0.0-0`, or
+`>=v2.0.0-0, <v3.0.0-0` with an upper bound). `>=v2.0.0` excludes every version that has one, such
+as a release candidate (`v2.0.0-rc.1`) or an Upbound build that reports its `-up.N` suffix
+(`v2.2.0-up.1` does; most report a plain `v2.x.y`, although their image tag has the suffix). On
+Crossplane v2.0 to v2.2, an upper bound without it (`<v3.0.0`) excludes them too.
 
 The schema is otherwise the same (`v2alpha1` adds `spec.paths.operations`); `up` converts
 between the two. Provider dependencies move to releases that serve the `.m.` groups
