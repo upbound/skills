@@ -212,6 +212,25 @@ its controller owner, so it goes with the XR, and Crossplane deletes it when the
 returning it (Crossplane's `composition_render.go` and `composition_functions.go`). Only an
 `Object` whose `managementPolicies` leave out `Delete` keeps it.
 
+**In an `Object`'s manifest, leave out a key whose value isn't known yet.** Don't write an empty map
+or a null in its place. A ConfigMap or Secret with `data: {}` and nothing else but its name and
+namespace is created, and then every observe fails:
+
+```
+observe failed: cannot get observed state: failed calling ExtractInto for unstructured: unable to
+convert managed fields for provider-kubernetes/<name> to unstructured, expected map, got <nil>
+```
+
+provider-kubernetes applies the manifest server-side and reads its own state back from the managed
+fields. Here it owns only `data`, which the stored object doesn't have. The observe fails before
+the provider compares anything, so it never writes the value once the function has it. Without the
+key there is no error, and the value is written when it comes. The bug is open as of
+provider-kubernetes v1.5.0 (crossplane-contrib/provider-kubernetes#420).
+
+A render shows nothing wrong, and a composition test passes unless it asserts that the key is
+absent. Under `spec.forProvider.manifest`, `(contains(keys(@), 'data')): false` does;
+`(data == null): true` also passes on a null.
+
 In the same cluster, the function does the rest of what an `Object` offers itself:
 
 | `Object` field | In the function |
