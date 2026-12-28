@@ -59,6 +59,15 @@ charter wins**, and the skill has a bug.
 were checked.** If `up version --client` (there is no `--version` flag) prints v0.55.0, use them as
 stated: re-probe one only when your own run contradicts it, and report the contradiction.
 
+**With any other version, use them as the starting point, not as proof:** some changed in v0.56.0.
+Don't re-probe them all.
+
+- Where a passage says what your version does, follow that.
+- Where your own run contradicts a fact, go by the run, and report the contradiction with your version.
+- Before a step you can't undo, or a claim in your report, rests on one, check that one with your
+  `up`, in a scratch project if the command writes files. If only a run on a control plane would
+  show it, don't start one for that (§9): report the fact as checked with v0.55.0 only.
+
 ---
 
 ## 1. Know which kind of agent you are
