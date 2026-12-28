@@ -15,6 +15,10 @@ a wildcard prefix (`*.aws.m.upbound.io`), not a regular expression. Observed wit
   nothing; a wrong `kind` or `apiVersion` is silently dropped; only a wrong value type fails.
   `activate` entries are not checked against any CRD. Whether it ships is in the package's
   `package.yaml` ([SKILL.md](../SKILL.md), Phase 9); whether it works, verify on a control plane.
+- **It needs Crossplane v2.0.3 or later.** v2.0.0 to v2.0.2 reject the whole package at lint
+  (`object did not pass any of the linters`). Set `spec.crossplane.version` to `'>=v2.0.3-0'` or
+  higher; the `-0` admits builds with a pre-release part (`v2.1.4-up.2`), which `'>=v2.0.3'`
+  excludes. With no range set, `up project build` writes `'>=v2.0.0-rc.0'` (up v0.56.0).
 - **The default policy hides its effect.** UXP's default MRAP activates `*`. To see yours, start
   the control plane without it (`up project run --local --no-default-mrap`; charter §9 decides
   whether you may) and check that exactly the MRDs you listed are Active; an unlisted kind has no
