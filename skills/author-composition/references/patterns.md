@@ -106,6 +106,31 @@ if dependency_is_ready OR resource_already_exists:
 Testing only `dependency_is_ready` deletes the resource whenever the dependency briefly goes
 un-ready — a cluster restart takes the Helm release with it.
 
+**A kept resource also keeps its values.** When the dependency stops reporting,
+`resource_already_exists` still holds, but the ARN, VPC ID or cluster name read from the
+dependency's status is gone. Written anyway, it puts `""`, or an ARN without its account, into a
+resource that works. Take each such field from the first of these that has it:
+
+1. the dependency's status;
+2. the same field in the resource's own observed spec (`observed.resources`), copied whole when
+   the function builds it from the value, as with an ARN or a policy document;
+3. neither: leave the key out, never write it empty.
+
+**What the dependency's status switches on needs "or it was on already" too**, read from the same
+observed spec. Otherwise a replica count falls back to 0, or a feature's argument disappears,
+while the resource stays.
+
+**A user's switch is not such a condition.** Check it first, outside the `OR`, so that turning it
+off still removes the resource:
+
+```
+if user_enabled AND (dependency_is_ready OR resource_already_exists):
+```
+
+In Go, read an observed number with function-sdk-go's `GetInteger` on the resource itself
+(`composed.Unstructured`). Observed numbers are `float64`, and `fieldpath.Pave(obj).GetInteger`
+accepts only an `int64`: it returns 0 and an error, and ignoring the error writes the 0.
+
 ---
 
 ## Pattern: references beat status plumbing
