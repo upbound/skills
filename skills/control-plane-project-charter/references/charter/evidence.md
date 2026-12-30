@@ -167,6 +167,11 @@ instead of `*Path`), `extraResources`, `context`, and `functionCredentialsPath`.
   mock's names. To keep them equal to an unmocked case's generated names, copy those from that
   case's `render.log` (above). Checking that the mock names appear in the render proves nothing:
   they always do (Crossplane v2.3.1 source, the renderer up v0.55.0 runs; observed).
+- **Leave the XR itself out of `extraResources`.** An object there with the XR's `apiVersion`,
+  `kind`, namespace and name replaces `spec.xr` as the function's input, and the mocks are
+  silently not observed, even when the copy is identical; the composite in the render still shows
+  the `spec` of `spec.xr`. A function that requests all XRs of its kind gets `spec.xr` without a
+  copy (observed with up v0.56.0).
 - **Prove the mocks are used** with a case that fails when they are ignored: assert a value only
   an observed resource can supply, such as a status field copied from a mock. A case that
   expects empty or default status passes whether the mocks are observed or not. A resource the
