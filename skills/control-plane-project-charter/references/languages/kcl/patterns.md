@@ -26,7 +26,7 @@ functions/<composition-name>/
 ## Entry point (`main.k`)
 
 ```kcl
-import models.io.upbound.platform.myxrd.v1alpha1 as myxrd   # your XR: models.io.<reversed-group>.<version>
+import models.io.upbound.platform.myxrd.v1alpha1 as myxrd   # your XR: models.<reversed-group>.<version>
 import regex
 import network
 import security

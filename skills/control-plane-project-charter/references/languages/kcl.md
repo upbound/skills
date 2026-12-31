@@ -34,5 +34,6 @@ import models.io.k8s.api.core.v1 as corev1                          # Secret, Co
 import models.k8s.apimachinery.pkg.apis.meta.v1 as metav1           # ObjectMeta (not under models.io)
 ```
 
-Your own XR's models are under `models.io.<reversed-group>.<version>`: group
-`aws.platform.upbound.io` is `models.io.upbound.platform.aws.v1alpha1`.
+Your own XR's models are under `models.<reversed-group>.<version>`: group
+`aws.platform.upbound.io` is `models.io.upbound.platform.aws.v1alpha1`, and `example.org` is
+`models.org.example.v1alpha1`. The `io` comes from the group, not from a fixed prefix.
