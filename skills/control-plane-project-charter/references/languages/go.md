@@ -45,7 +45,27 @@ Every function and every test directory is a separate Go module, so run `go` com
 | Cluster-scoped managed resource (v1 projects only) | `ec2.aws.upbound.io/v1beta1` → `…/io/upbound/aws/ec2/v1beta1` |
 | Your own XR | `demo.example.org/v1alpha1` → `…/org/example/demo/v1alpha1` |
 | Test objects (`CompositionTest`, `E2ETest`) | `…/io/upbound/dev/meta/v1alpha1` |
-| `ObjectMeta` | `…/io/k8s/meta/v1` |
+| Kubernetes kinds, group with a domain | `networking.k8s.io/v1` → `…/io/k8s/networking/v1`; only `resource.k8s.io` differs: `…/io/k8s/api/resource/<version>` |
+| Kubernetes kinds, group without a domain | goes under `io/k8s`: `v1` → `…/io/k8s/core/v1`, `apps/v1` → `…/io/k8s/apps/v1`, `autoscaling/v2` → `…/io/k8s/autoscaling/v2` |
+| `ObjectMeta` of XRs, managed resources and test objects | `…/io/k8s/meta/v1` |
+| `ObjectMeta` and `LabelSelector` of the Kubernetes kinds | `…/io/k8s/core/meta/v1` |
+| `IntOrString` (a probe's `port`, a Service's `targetPort`) | `…/io/k8s/util/v1`; set it with `FromInt` or `FromString` |
+| `Quantity` (resource requests and limits) | `…/io/k8s/resource/v1` |
+
+**The two `ObjectMeta` are different types**, and the wrong one does not compile: with `io/k8s/meta/v1` in a
+Deployment, `go vet` says `cannot use … as *"dev.upbound.io/models/io/k8s/core/meta/v1".ObjectMeta value`.
+A function that composes a Deployment next to a managed resource imports both, under different names.
+
+The Kubernetes kinds, `core/meta`, `util` and `resource` are generated only with the `k8s` API dependency in
+`upbound.yaml`, then `up project build`; `io/k8s/meta/v1` is there without it:
+
+```yaml
+spec:
+  apiDependencies:
+  - type: k8s
+    k8s:
+      version: v1.33.0
+```
 
 **The non-`.m.` tree sits right beside the `.m.` one**, with the same file names:
 `.up/go/models/io/upbound/aws/ec2/v1beta1/vpc.go` next to `.up/go/models/io/upbound/m/aws/ec2/v1beta1/vpc.go`.
@@ -59,9 +79,12 @@ field is a pointer with `omitempty`. Read field names from the file; don't guess
 grep -n 'type BucketSpecForProvider struct' -A 60 .up/go/models/io/upbound/m/aws/s3/v1beta1/bucket.go
 ```
 
-A multi-word Kind's file is its lower-cased name (`routetableassociation.go`). Go field names upper-case
-initialisms (`MapPublicIPOnLaunch` for `mapPublicIpOnLaunch`, `EnableDNSHostnames`), so search by the JSON
-tag, not a guessed field name: `grep -n 'json:"mapPublicIpOnLaunch' <file>`.
+A multi-word Kind's file is its lower-cased name (`routetableassociation.go`). The Kubernetes kinds are the
+exception: all kinds of a group version are in one file named after the group (`io/k8s/core/v1/core.go`,
+`io/k8s/apps/v1/apps.go`).
+
+Go field names upper-case initialisms (`MapPublicIPOnLaunch` for `mapPublicIpOnLaunch`, `EnableDNSHostnames`),
+so search by the JSON tag, not a guessed field name: `grep -n 'json:"mapPublicIpOnLaunch' <file>`.
 
 The `apiVersion` and `kind` constants are generated, and their spelling varies **per kind within one tree**:
 v0.55.0 writes `VPCApiVersionec2AwsMUpboundIoV1Beta1` next to `InternetGatewayAPIVersionec2AwsMUpboundIoV1Beta1`.
