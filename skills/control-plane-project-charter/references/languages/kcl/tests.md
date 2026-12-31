@@ -74,7 +74,7 @@ _items = [
     metav1alpha1.E2ETest{
         metadata.name: "e2etest-<resource>-<feature>"
         spec = {
-            crossplane = { autoUpgrade.channel = "Stable" }  # or a deliberately pinned current version
+            crossplane = { version = "2.5.0-up.2", autoUpgrade.channel = "None" }  # pin the v2 release tested on
             defaultConditions: ["Ready"]  # condition types; add "Synced" only to gate on sync
             timeoutSeconds: 1800          # size to the real resources
             cleanupTimeoutSeconds: 600

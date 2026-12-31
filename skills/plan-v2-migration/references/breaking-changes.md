@@ -288,8 +288,9 @@ spec:
   connection `Secret`'s status values with `observedResources`, and `writeConnectionSecretToRef`
   on each resource it reads connection details from (Connection secrets, above).
 - **Test code** in KCL, Python or Go switches its imports the way the function does.
-- **E2E tests:** manifests become namespaced XRs; `spec.crossplane.version`, if set, names a
-  Crossplane v2 release; the ProviderConfig the test creates follows `author-tests`
+- **E2E tests:** manifests become namespaced XRs; `spec.crossplane.version` pins a
+  Crossplane v2 release (`autoUpgrade.channel: None`), because a channel alone follows whatever
+  it serves and "tested on v2" would drift; the ProviderConfig the test creates follows `author-tests`
   `e2e.md`.
 
 ## Directory and function names

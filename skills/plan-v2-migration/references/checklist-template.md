@@ -76,8 +76,9 @@ against the unmigrated function, then migrate the function until they pass.
 
 ### 5.[m] E2E test `tests/[e2etest-name]`
 
-- [ ] (`author-tests`) namespaced XR manifests; the ProviderConfig it creates; Crossplane v2
-      version if pinned
+- [ ] (`author-tests`) namespaced XR manifests; the ProviderConfig it creates;
+      `spec.crossplane.version` pinned to a Crossplane v2 release with `autoUpgrade.channel: None`
+      [or the channel alone, and why]
 
 ## Stage 6: Renames
 
