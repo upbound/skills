@@ -4,6 +4,7 @@
 |---|---|
 | Scaffold a function | `up function generate <n> --language kcl` (always pass `--language`: the default is go-templating; KCL is the default only for `up test generate`) |
 | Scaffold a test | `up test generate <n> --language kcl` (add `--e2e`) |
+| Models | `.up/kcl/models`, written by `up project build`. `.up/` is gitignored, so on a fresh clone run `up project build` before the first `up test run`. Without it, a test that imports a model of a dependency or of your own XR stops at `✗ Parsing tests` with `error[E2G22]: TypeError … attribute '<Kind>' not found in 'module 'models.io.…''`. A wrong import path gives the same error, so build before you change an import |
 | Type-check a module | `kcl lint functions/<n>/`: the directory, so sibling `.k` files are checked too (`kcl lint main.k` checks only what `main.k` imports). Exits 1 on a type error such as `x: int = "s"`, and also on a warning alone, such as an unused import: read whether the output has `error[` or only `warning[` |
 | Run a module | `kcl functions/<n>/main.k -D params='{"oxr": {...}}'`: without `-D params` it stops at `option("params").oxr` (`EvaluationError … invalid value 'NoneType' to load attribute 'oxr'`) |
 
