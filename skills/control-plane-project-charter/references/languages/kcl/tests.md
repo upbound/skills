@@ -226,5 +226,9 @@ _test2 = metav1alpha1.CompositionTest {
 items = [_test1, _test2]
 ```
 
+Call a lambda of another file through its import: `resources.build(…)`. As plain `build(…)`, with or
+without the import, it can return an object made from an earlier call's arguments, with no error, and
+the test can pass without asserting what you wrote ([`pitfalls.md`](pitfalls.md)).
+
 Omit `conditions` for the "observed but not ready" step: the two cases separate a readiness
 check from an existence check.
