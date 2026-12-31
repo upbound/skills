@@ -180,6 +180,19 @@ instead of `*Path`), `extraResources`, `context`, and `functionCredentialsPath`.
 - Without `status.conditions` the resource is observed but **not** ready, which is its own
   useful test case. Add `Ready` and `Synced` conditions with status `True` to drive the ready
   branch.
+- **A status key you put on the test's XR stays in the render even when the function drops it.** A
+  function that reads its own XR's `status` gets it from `xr` (or the `xrPath` file), and
+  `up test run` merges it into the rendered composite. An assertion there proves only what the
+  function adds or changes: a key it dropped, or one lost because a later step replaced the whole
+  `status`, is still there with the test's own value (observed with up v0.56.0).
+- **To show that a status key is gone, move the status to a copy of the XR in `extraResources`**
+  and leave it out of `xr`. This is the one reason to put the XR there. The copy (same
+  `apiVersion`, `kind`, namespace and name) replaces `xr` as the function's input, so give it the
+  same `spec`. The render then has only the status the pipeline returned, and
+  `(length(keys(<map>))): 2` under `status` fails on a leftover third key. Mocks are silently not
+  observed unless the copy's `spec.crossplane.resourceRefs` lists them, and generated names
+  change on every run unless the copy has a fixed `metadata.uid`. Without a test,
+  `up composition render` prints only the returned status too (observed with up v0.56.0).
 
 Two cases, *observed but not ready* and *observed and ready*, are what separate a readiness
 check from an existence check in your assertions; with only the ready case, a function that
