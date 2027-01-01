@@ -228,3 +228,22 @@ items = [_test1, _test2]
 
 Omit `conditions` for the "observed but not ready" step: the two cases separate a readiness
 check from an existence check.
+
+If the test ends in `expect [models.….SpecCrossplaneResourceRefsItems0], got list`, the function
+loads `spec.crossplane` into the XR's model: fix the function as [`pitfalls.md`](pitfalls.md) says.
+Where it must not change, replace `observedResources` with `extraResources` and write the references
+yourself, without a namespace:
+
+```kcl
+        xr: _xr | {
+            spec: { crossplane: { resourceRefs: [
+                # one per mock: the mock's own apiVersion, kind and name
+                { apiVersion: "<group>/<version>", kind: "<Kind>", name: _resource1Name }
+            ] } }
+        }
+        extraResources: [
+            # the same mock as above: name, the XR's namespace, annotation, status
+        ]
+```
+
+A mock without its reference is silently not observed.

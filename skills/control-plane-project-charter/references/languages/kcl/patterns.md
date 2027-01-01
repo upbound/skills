@@ -55,8 +55,14 @@ _sanitizeLabels = lambda tags: {str:str} -> {str:str} {
 }
 
 # Typed access to the XR. A missing field is a type error here, not a runtime surprise.
+# Not for a list or map whose XRD default has entries: the model merges that default into the
+# user's value, so [] becomes the whole default. Read those from oxr.spec (pitfalls.md).
 _oxrMeta = myxrd.MyResource.metadata{**oxr.metadata}
-_oxrSpec = myxrd.MyResource.spec{**oxr.spec}
+# Without spec.crossplane: with observedResources in a test, its resourceRefs don't fit the model of
+# a namespaced XR (pitfalls.md). Read it from the untyped oxr if you ever need it. Filter the
+# key out: `| {crossplane = Undefined}` doesn't compile for a v1 or LegacyCluster XRD, whose model
+# has no such field.
+_oxrSpec = myxrd.MyResource.spec{**{k: v for k, v in oxr.spec if k != "crossplane"}}
 
 # One config object for every module: fewer signatures, one place to change.
 _config = {
@@ -66,7 +72,7 @@ _config = {
     region = _oxrSpec.region
     cidrBlock = _oxrSpec.cidrBlock
     createVPC = _oxrSpec.createVPC if _oxrSpec.createVPC not in [None, Undefined] else True
-    zones = _oxrSpec.zones or []
+    zones = oxr.spec.zones or []    # raw: the XRD defaults zones to a non-empty list
     tags = _oxrSpec.tags or {}
 }
 
