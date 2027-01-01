@@ -62,8 +62,9 @@ run of `2 3 4` skips stage 1 and would otherwise edit `main`.
 ## Stage 1: Prepare
 
 On `migrate-to-v2`, which stage 0 checked out: `upbound.yaml` (`apiVersion`, dependency versions,
-`apiDependencies`), then `up dep update-cache` and `up project build`. **Checkpoint:** the build
-succeeds and the models contain the `.m.` groups. Otherwise stop and report.
+`apiDependencies`, `spec.crossplane.version` if it is set and admits v1), then
+`up dep update-cache` and `up project build`. **Checkpoint:** the build succeeds and the models
+contain the `.m.` groups. Otherwise stop and report.
 
 ## Stages 2–4: XRDs, compositions, examples
 

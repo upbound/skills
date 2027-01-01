@@ -25,6 +25,7 @@ Tick each item (`[x]`) when it is done. `execute-v2-migration` resumes at the fi
 
 - [ ] Branch: `migrate-to-v2` checked out (`execute-v2-migration` pre-flight creates it if missing)
 - [ ] `upbound.yaml`: `apiVersion: meta.dev.upbound.io/v2alpha1`
+- [ ] [If the project sets `spec.crossplane.version` and it admits v1] removed, or `'>=v2.0.0-0'`
 - [ ] Dependencies: [package: current → target version, from the dependency report]
 - [ ] [If a function builds a Secret from typed models] `apiDependencies`: k8s `v1.33.0`
 - [ ] `up dep update-cache && up project build` succeeds, and the generated models contain the
