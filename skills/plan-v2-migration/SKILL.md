@@ -91,7 +91,7 @@ Check every file against [breaking-changes.md](references/breaking-changes.md) a
 sections apply to each.
 
 ```bash
-# XRDs: version, scope, Kind, claim and connection-secret fields
+# XRDs: version, scope, Kind, claim and connection-secret fields (defaultCompositeDeletePolicy is deprecated, not rejected)
 yq '[.apiVersion, .spec.scope, .spec.names.kind, .spec.claimNames, .spec.connectionSecretKeys, .spec.defaultCompositeDeletePolicy]' apis/<path>/definition.yaml
 # Compositions
 yq '[.spec.mode, .spec.writeConnectionSecretsToNamespace, .spec.publishConnectionDetailsWithStoreConfigRef, .spec.compositeTypeRef, .spec.pipeline[].functionRef.name]' apis/<path>/composition.yaml

@@ -28,7 +28,8 @@ composed resource are `control-plane-project-charter` §5; this file maps v1 ont
 | `upbound.yaml` | `meta.dev.upbound.io/v1alpha1` | `meta.dev.upbound.io/v2alpha1` | [Project file](#project-file) |
 | XRD `apiVersion` | `apiextensions.crossplane.io/v1` | `apiextensions.crossplane.io/v2` | [XRD](#xrd) |
 | XRD `spec.scope` | absent (= `LegacyCluster`) | `Namespaced` | [XRD](#xrd) |
-| `claimNames`, `connectionSecretKeys`, `defaultCompositeDeletePolicy` | allowed | removed | [XRD](#xrd) |
+| `claimNames`, `connectionSecretKeys` | allowed | rejected | [XRD](#xrd) |
+| `defaultCompositeDeletePolicy` | allowed | accepted, deprecated | [XRD](#xrd) |
 | XR Kind (`XNetwork`) | X prefix by convention | unchanged by default | [Kind and the X prefix](#kind-and-the-x-prefix) |
 | Managed resource `apiVersion` | `ec2.aws.upbound.io/v1beta1` | `ec2.aws.m.upbound.io/v1beta1` | [Provider API groups](#provider-api-groups) |
 | `deletionPolicy` | `Delete` / `Orphan` | no such field | [deletionPolicy](#deletionpolicy) |
@@ -98,10 +99,11 @@ spec:
   # claimNames and connectionSecretKeys removed
 ```
 
-A v2 XRD rejects the removed fields with `Claims aren't supported in
+A v2 XRD rejects `claimNames` and `connectionSecretKeys` with `Claims aren't supported in
 apiextensions.crossplane.io/v2` and `XR connection secrets aren't supported in
-apiextensions.crossplane.io/v2`. `defaultCompositeDeletePolicy` only governs claims; remove it
-too. The schema under `versions[]` carries over, apart from the parameters in
+apiextensions.crossplane.io/v2`. `defaultCompositeDeletePolicy` only governs claims; a v2 XRD
+accepts it and marks it deprecated, so it still installs. Remove it as clean-up, not as a
+requirement. The schema under `versions[]` carries over, apart from the parameters in
 [deletionPolicy](#deletionpolicy) and [Secret references](#secret-references). Schema quality
 (`required`, `status`) is `control-plane-project-charter/references/charter/xrd-design.md`;
 open-ended maps such as tags are `additionalProperties` (author-configuration-package's SKILL.md).

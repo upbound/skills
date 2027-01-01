@@ -35,7 +35,8 @@ Tick each item (`[x]`) when it is done. `execute-v2-migration` resumes at the fi
 ### 2.[n] `apis/[path]/definition.yaml`
 
 - [ ] `apiVersion: apiextensions.crossplane.io/v2`, `spec.scope: Namespaced`
-- [ ] Remove [claimNames | connectionSecretKeys | defaultCompositeDeletePolicy]
+- [ ] Remove [claimNames | connectionSecretKeys] (a v2 XRD rejects them)
+- [ ] Remove `defaultCompositeDeletePolicy` if present (deprecated, still accepted: clean-up)
 - [ ] Kind: kept `[Kind]` [or: renamed to `[NewKind]` — new XRD name `[plural].[group]`; decision above]
 - [ ] [deletionPolicy parameter] keep it; the function maps it (stage 5)
 - [ ] [secret-reference parameter] `namespace` no longer required
