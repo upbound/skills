@@ -167,6 +167,11 @@ tests/test-<resource>/
 └── kcl.mod
 ```
 
+The `.k` files of a directory share one scope, with or without the `import` lines below, so give
+every top-level name to one file only. A public name in two files stops `up test run` at
+`Parsing tests` with `ImmutableError`; a `_` name in two files can pass with the wrong value
+([`pitfalls.md`](pitfalls.md)).
+
 ```kcl
 # conditions.k: a fixed timestamp keeps the generated tests identical between runs
 readyConditions = [
