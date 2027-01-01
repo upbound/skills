@@ -31,7 +31,7 @@ Python and Go builders and raw YAML all render to exactly this shape.
 | `spec.xrdPath` | Path to the XRD (`apis/<xr>/definition.yaml`); its defaults reach the render |
 | `spec.xr` | The XR under test, defined **inline** (recommended). Some layouts use `xrPath` instead; the two are mutually exclusive |
 | `spec.validate` | `false`, the scaffold default; leave it. `up test run` never reads it (up v0.55.0 source), so `true` checks nothing: an unknown field or a wrong type in a composed resource passes either way |
-| `spec.timeoutSeconds` | **≥60** |
+| `spec.timeoutSeconds` | **Always set it, ≥60.** Omitted or `0`, the test fails before anything renders, with `cannot create Docker network "crossplane-render-…": … context deadline exceeded`. That is the missing timeout, not a Docker fault (observed with up v0.56.0) |
 | `spec.assertResources` | Expected rendered resources. Assert the fields, not just existence. Matches the **composite** as well as composed resources ([mistake 2](#2-assuming-you-cannot-assert-the-composites-own-status)) |
 | `spec.observedResources` | Optional. Pre-existing resources (with mocked `status`) fed into the render, to test dependency ordering and status-driven branches |
 
