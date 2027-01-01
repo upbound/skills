@@ -58,6 +58,35 @@ AttributeError: 'Struct' object has no attribute 'spec'
 `req.observed.composite.resource.spec` was read directly: parse it with
 `resource.struct_to_dict()` first.
 
+```
+cannot render composite resource: crossplane internal render in Docker returned error with output: : error waiting for container: Post "http://…docker.sock/…/wait?condition=not-running": context deadline exceeded
+```
+
+The function never answered; Docker is only what `up` was waiting on. Check first whether the
+function starts: if its module fails to import (a syntax error, a missing package), its container
+exits at once. `up project build` passes in both layouts, then each test waits two minutes,
+whatever its `timeoutSeconds`, so stop a suite that fails this way. With
+`timeoutSeconds` more than a few seconds above 120 the message has `code = DeadlineExceeded`
+instead: `desc = … produced zero addresses` if the function didn't start, `desc = Deadline Exceeded`
+if it started and took too long (up v0.56.0).
+
+- **The traceback** is in the function's log, not in the test output: run one test with
+  `--function-logs` and read the function's `.log` beside `render.log`, in the directory the run
+  prints. A log line from the function and no traceback: it started and took too long.
+- **Faster, after a test run:** `docker run --rm <repository>_<n>:<arch> --help`, with
+  `spec.repository` from `upbound.yaml` and `<n>` the directory under `functions/` (`docker images`
+  lists the name). It imports the function and prints the traceback, or the usage text if the
+  import works. `up test run` loads that image, `up project build` does not, so after a build
+  alone you test the previous code.
+- **Check syntax with the image's Python, not the host's.** The embedded layout's image has 3.11,
+  the SDK layout's 3.13 (up v0.56.0). `f"{", ".join(names)}"` is valid from 3.12, so it passes on a
+  3.12 host and stops an embedded function. `<file>` is `main.py` (SDK layout: `function/fn.py`):
+
+  ```bash
+  docker run --rm -i --entrypoint python3 <repository>_<n>:<arch> \
+    -c 'import sys; compile(sys.stdin.read(), "fn", "exec")' < functions/<n>/<file>
+  ```
+
 An expected resource reported as `no actual resource found`: read what rendered
 ([`charter/evidence.md`](../../charter/evidence.md)), then compare the name, the `apiVersion` and
 any annotation the expectation names.
