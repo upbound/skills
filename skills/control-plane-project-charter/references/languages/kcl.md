@@ -11,7 +11,7 @@
 
 | File | What is in it |
 |---|---|
-| [`kcl/patterns.md`](kcl/patterns.md) | module layout, the entry point, a domain module, the helpers every resource uses, composing a connection Secret |
+| [`kcl/patterns.md`](kcl/patterns.md) | module layout, the entry point, a domain module, the helpers every resource uses, writing XR status and conditions, composing a connection Secret |
 | [`kcl/patterns-logic.md`](kcl/patterns-logic.md) | conditional resources, list comprehensions, selector references, merging, optional fields, multi-branch logic |
 | [`kcl/tests.md`](kcl/tests.md) | composition and E2E test templates, and multi-test layouts |
 | [`kcl/pitfalls.md`](kcl/pitfalls.md) | KCL mistakes that render green and break later |

@@ -3,6 +3,7 @@
 - [Module layout](#module-layout)
 - [Entry point (`main.k`)](#entry-point-maink)
 - [A domain module (`network.k`)](#a-domain-module-networkk)
+- [Writing XR status](#writing-xr-status)
 - [Composing a connection Secret](#composing-a-connection-secret)
 
 The KCL index is [`../kcl.md`](../kcl.md); conditionals, comprehensions and references are in
@@ -119,6 +120,52 @@ merges `config.metadata("<key>")` into its metadata: the key is the composition 
 so it must be unique per resource and stable across runs (renaming it deletes the live resource:
 author-composition's `patterns.md`).
 Set `metadata.name` only when the resource needs a stable external name.
+
+## Writing XR status
+
+An entry of `items` with the XR's own `apiVersion` and `kind` is not composed: function-kcl
+merges its `status` into the desired XR and ignores the rest of the entry. `dxr` already carries
+both fields, so in `main.k`:
+
+```kcl
+_cluster = ocds["cluster"]?.Resource?.status?.atProvider    # None until it is observed
+
+_status = {
+    if _cluster?.endpoint:
+        endpoint = _cluster.endpoint
+    if _cluster?.replicas not in [None, Undefined]:         # 0 is a value here
+        replicas = _cluster.replicas
+}
+
+items = network.generateNetworkResources(_config) \
+    + ([dxr | {status = _status}] if _status else [])
+```
+
+- **One `if` per key.** Without it, a value that is not there yet is written as `null`, also over
+  what an earlier pipeline step wrote. Never write a `null`
+  ([why](../../charter/v2-resources.md#what-the-function-returns-for-the-xr)).
+- **What earlier steps wrote stays**, nested maps included, unless this step writes the same key;
+  a list is replaced as a whole. Write `status =`: with `status:`, KCL unites a list set with `:`
+  with the earlier one, and two different lists fail with `conflicting values on the attribute`.
+
+A custom condition is a separate entry of `items`, not a `status.conditions` key (same charter
+section):
+
+```kcl
+_conditions = [{
+    apiVersion = "meta.krm.kcl.dev/v1alpha1"
+    kind = "Conditions"
+    conditions = [{
+        target = "Composite"
+        condition = {       # without this level the condition arrives with an empty type, and no error
+            type = "ClusterReady"
+            status = "False"
+            reason = "Creating"
+            message = "waiting for the cluster endpoint"
+        }
+    }]
+}]
+```
 
 ## Composing a connection Secret
 
