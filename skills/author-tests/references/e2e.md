@@ -52,6 +52,22 @@ plane and waits for conditions.
 | `spec.setupTimeoutSeconds` | control plane creation, package install, resources | 600 |
 | `spec.skipDelete` | **always `false`** | `false` |
 
+**A test's own resources are applied with the rights of whoever runs it, so on a Space a test can't bring a
+CustomResourceDefinition.** Even a group admin only gets `controlplane-admin` in the control plane: full access to
+Crossplane's types, Secrets and Namespaces, read-only access to CRDs
+(<https://docs.upbound.io/manuals/platform/k8s-rbac>). With `--local` you are cluster-admin, so the same test can
+work there. `up` doesn't name the refusal. With a CRD in `initResources`, the run stopped at
+`✗ Applying Init Resources` when `setupTimeoutSeconds` was used up (observed with up v0.56.0; that the missing
+right is the cause is inferred from the role):
+
+```text
+failed to apply init resources: failed to apply resource CustomResourceDefinition/<name>: context deadline exceeded
+```
+
+To stand in for a type of another package, bring an XRD with the same group, version, kind and scope instead:
+Crossplane creates the CRD. Give the XR a `spec`, at least `{}`: the generated CRD requires it. If something reads
+the stand-in's status, add a Composition whose function writes it: a `status` in the applied manifest is dropped.
+
 ## `defaultConditions` lists condition types, not expressions
 
 Each entry becomes this assertion on every object in `spec.manifests` (not composed resources, not
