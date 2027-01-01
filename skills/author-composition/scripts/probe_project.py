@@ -316,7 +316,9 @@ def main() -> int:
                 print(f"{kind}: NOT FOUND in the model tree, and no XRD in apis/ defines "
                       f"it. If it belongs to a provider, add it (`up dep add <xpkg ref>` "
                       f"then `up project build`). A Crossplane type such as ManagedResourceActivationPolicy "
-                      f"comes from `up dep add --api crossplane:<tag>` instead: read "
+                      f"comes from a `type: crossplane` entry in upbound.yaml's "
+                      f"spec.apiDependencies instead, written by hand (up v0.56.0 refuses "
+                      f"`up dep add --api crossplane:<tag>`): read "
                       f"author-configuration-package's mrap.md reference first. If it is meant "
                       f"to be this project's own XR, its XRD is missing.")
             exit_code = 2  # requested Kind not found

@@ -296,10 +296,11 @@ package name.
   the same error, even when declared
   (`control-plane-project-charter/references/charter/generators.md`).
 
-Writing a ManagedResourceActivationPolicy, or running `up dep add --api crossplane:<tag>`:
+Writing a ManagedResourceActivationPolicy, or adding the Crossplane API as a dependency:
 read [mrap.md](references/mrap.md) first. The manifest must sit under `apis/` or it is
-silently left out of the package, `up project build` barely validates it, and `--api` writes
-`spec.apiDependencies`: a `dependsOn` entry for the Crossplane API fails the build.
+silently left out of the package, and `up project build` barely validates it. Write the
+Crossplane API into `spec.apiDependencies` by hand: up v0.56.0 refuses
+`up dep add --api crossplane:<tag>`, and a `dependsOn` entry for it fails the build.
 
 ## Phase 5: Generate the composition
 

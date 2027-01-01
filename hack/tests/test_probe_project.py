@@ -154,7 +154,7 @@ class ProbeProjectTest(unittest.TestCase):
     def test_missing_kind_names_the_crossplane_api_dependency(self):
         out = self.probe(self.project("v2"), "ManagedResourceActivationPolicy")
         self.assertIn("NOT FOUND", out)
-        self.assertIn("up dep add --api crossplane:<tag>", out)
+        self.assertIn("spec.apiDependencies", out)
         self.assertIn("mrap.md", out)
 
 
