@@ -3,6 +3,7 @@
 - [Composition test](#composition-test)
 - [E2E test](#e2e-test)
 - [Several tests in one file](#several-tests-in-one-file)
+- [Expectations merged from parts](#expectations-merged-from-parts)
 - [Observed state across files](#observed-state-across-files)
 
 What a suite must contain is in [`charter/evidence.md`](../../charter/evidence.md#coverage-what-the-suite-must-contain);
@@ -152,6 +153,33 @@ _buildTest = lambda v {
 
 items = [_buildTest(v) for v in _variants]
 ```
+
+## Expectations merged from parts
+
+When tests share an expectation and add to it with `|`, write every block that more than one part
+has with `:`, at every level (`spec`, `spec.forProvider`, `status`). `spec = {…}` in a later part
+replaces the whole `spec`: what the earlier parts asserted there is gone, and the test stays green
+because it now compares less (measured, up v0.56.0). `{**_database, spec = {…}}` does the same.
+
+```kcl
+_database = {
+    apiVersion: "<group>/<version>"
+    kind: "<Kind>"
+    spec: { forProvider: { region: "us-west-2", size: 20 } }
+}
+
+# in assertResources:
+_database | { spec: { managementPolicies: ["Observe"] } }      # asserts region, size and the policy
+_database | { spec = { managementPolicies: ["Observe"] } }     # wrong: asserts only the policy
+_database | { spec: { forProvider: { size = 50 } } }           # changes one value, still asserts region
+```
+
+To change a value that an earlier part set, put `=` on that key alone, as in the last line: with `:`,
+two different values stop the run with `conflicting values on the attribute 'size'`.
+
+A green run doesn't show a lost assertion. Prove a merged expectation by mutating the function, one
+field from each part: each mutation must be reported under its own field path
+([`charter/tdd.md`](../../charter/tdd.md)).
 
 ## Observed state across files
 
